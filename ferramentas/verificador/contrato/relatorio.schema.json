@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Relatório do verificador",
+  "type": "object",
+  "required": [
+    "aprovado",
+    "blocos_verificados",
+    "violacoes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "aprovado": {
+      "type": "boolean"
+    },
+    "blocos_verificados": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "violacoes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "bloco",
+          "regra",
+          "detalhe"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bloco": {
+            "type": "string"
+          },
+          "regra": {
+            "type": "string",
+            "pattern": "^R(0[1-9]|10)$"
+          },
+          "detalhe": {
+            "type": "string"
+          },
+          "arquivo": {
+            "type": "string",
+            "description": "Relativo à pasta do bloco, com barra normal. Ausente quando a violação não é de um arquivo só."
+          },
+          "linha": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}
