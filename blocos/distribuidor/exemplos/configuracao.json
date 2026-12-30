@@ -1,0 +1,33 @@
+{
+  "assinatura": "distribuidor-exemplo",
+  "transporte": { "url": "http://127.0.0.1:8090", "max_entregas": 5, "visibilidade_segundos": 30 },
+  "origem": { "topico": "analises.decididas" },
+  "destinos": [
+    {
+      "nome": "contabil",
+      "topico": "contabil.lancamentos",
+      "tipo": "exemplo.contabil.lancamento.solicitado.v1",
+      "quando": { "caminho": "$.decisao", "igual": "aceito" },
+      "sem_assinante": "recusar",
+      "mapa": {
+        "referencia": "$.identificador",
+        "valor_centavos": "$.valor_centavos",
+        "natureza": { "$constante": "analise-aceita" }
+      }
+    },
+    {
+      "nome": "analitico",
+      "topico": "analitico.saida",
+      "tipo": "exemplo.analise.registrada.v1",
+      "mapa": {
+        "identificador": "$.identificador",
+        "decisao": "$.decisao",
+        "motivo": { "$caminho": "$.motivo", "$padrao": null },
+        "canal_origem": "$.canal_origem",
+        "decidido_em": "@.time"
+      }
+    }
+  ],
+  "leitura": { "max": 10, "espera_segundos": 5 },
+  "pausa": { "inicial_segundos": 2, "maxima_segundos": 60 }
+}

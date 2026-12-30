@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Configuração do distribuidor",
+  "type": "object",
+  "required": [
+    "assinatura",
+    "origem",
+    "destinos"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "assinatura": {
+      "$ref": "#/$defs/topico",
+      "description": "Nome da assinatura do bloco nos tópicos que lê."
+    },
+    "transporte": {
+      "$ref": "#/$defs/transporte"
+    },
+    "leitura": {
+      "$ref": "#/$defs/leitura"
+    },
+    "pausa": {
+      "$ref": "#/$defs/pausa"
+    },
+    "origem": {
+      "type": "object",
+      "required": [
+        "topico"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "topico": {
+          "$ref": "#/$defs/topico"
+        }
+      }
+    },
+    "destinos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "nome",
+          "topico",
+          "tipo",
+          "mapa"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "nome": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "Único na lista; entra no cálculo do id."
+          },
+          "topico": {
+            "$ref": "#/$defs/topico",
+            "description": "Diferente de origem.topico."
+          },
+          "tipo": {
+            "$ref": "#/$defs/tipo_de_evento"
+          },
+          "quando": {
+            "$ref": "#/$defs/quando"
+          },
+          "mapa": {
+            "$ref": "#/$defs/mapa"
+          },
+          "sem_assinante": {
+            "enum": [
+              "recusar",
+              "seguir"
+            ],
+            "default": "recusar",
+            "description": "O que fazer se a publicação responde assinaturas igual a zero."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "caminho": {
+      "type": "string",
+      "pattern": "^[$@](\\.[A-Za-z0-9_-]+)+$",
+      "description": "$.a.b lê de data; @.a lê atributo do envelope."
+    },
+    "mapa": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/valor"
+      },
+      "description": "Cada chave é um campo do data de destino.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9_-]+$"
+      }
+    },
+    "valor": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/caminho",
+          "description": "Caminho obrigatório."
+        },
+        {
+          "type": "object",
+          "required": [
+            "$caminho",
+            "$padrao"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "$caminho": {
+              "$ref": "#/$defs/caminho"
+            },
+            "$padrao": {}
+          },
+          "description": "Caminho opcional."
+        },
+        {
+          "type": "object",
+          "required": [
+            "$constante"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "$constante": {}
+          },
+          "description": "Valor fixo."
+        },
+        {
+          "$ref": "#/$defs/mapa",
+          "description": "Objeto aninhado."
+        }
+      ]
+    },
+    "quando": {
+      "type": "object",
+      "required": [
+        "caminho",
+        "igual"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "caminho": {
+          "$ref": "#/$defs/caminho"
+        },
+        "igual": {}
+      },
+      "description": "Igualdade simples; caminho ausente conta como falso."
+    },
+    "topico": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+    },
+    "transporte": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "default": "http://127.0.0.1:8090"
+        },
+        "max_entregas": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 5
+        },
+        "visibilidade_segundos": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3600,
+          "default": 30
+        }
+      }
+    },
+    "leitura": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        },
+        "espera_segundos": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "default": 5
+        }
+      }
+    },
+    "pausa": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inicial_segundos": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "default": 2
+        },
+        "maxima_segundos": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "default": 60
+        }
+      },
+      "description": "inicial_segundos é menor ou igual a maxima_segundos; o bloco confere ao iniciar."
+    },
+    "tipo_de_evento": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+\\.v[0-9]+$"
+    }
+  }
+}

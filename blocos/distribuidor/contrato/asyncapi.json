@@ -1,0 +1,196 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "distribuidor",
+    "version": "1.0.1",
+    "description": "Lê um tópico de origem e publica uma projeção de cada evento em cada destino configurado."
+  },
+  "defaultContentType": "application/cloudevents+json",
+  "servers": {
+    "local": {
+      "host": "127.0.0.1:8090",
+      "protocol": "http",
+      "description": "Transporte local de desenvolvimento. Ver docs/CONTRATO-DO-TRANSPORTE.md."
+    }
+  },
+  "channels": {
+    "origem": {
+      "address": "{topico}",
+      "description": "origem.topico da configuração.",
+      "messages": {
+        "EventoDeOrigem": {
+          "$ref": "#/components/messages/EventoDeOrigem"
+        }
+      },
+      "parameters": {
+        "topico": {
+          "description": "origem.topico"
+        }
+      }
+    },
+    "destino": {
+      "address": "{topico}",
+      "description": "Um canal por destino configurado.",
+      "messages": {
+        "Projecao": {
+          "$ref": "#/components/messages/Projecao"
+        }
+      },
+      "parameters": {
+        "topico": {
+          "description": "destinos[].topico"
+        }
+      }
+    }
+  },
+  "operations": {
+    "lerOrigem": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/origem"
+      },
+      "summary": "Lê o evento a distribuir.",
+      "messages": [
+        {
+          "$ref": "#/channels/origem/messages/EventoDeOrigem"
+        }
+      ]
+    },
+    "publicarProjecao": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/destino"
+      },
+      "summary": "Publica a projeção, se a condição do destino vale.",
+      "messages": [
+        {
+          "$ref": "#/channels/destino/messages/Projecao"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "EventoDeOrigem": {
+        "name": "EventoDeOrigem",
+        "title": "EventoDeOrigem",
+        "summary": "Evento de qualquer type, com data em objeto.",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Evento"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "data"
+              ]
+            }
+          ]
+        }
+      },
+      "Projecao": {
+        "name": "Projecao",
+        "title": "Projecao",
+        "summary": "type igual a destinos[].tipo; id determinístico por origem e destino; copia subject, correlacao e duplicidadeverificada e continua o rastro.",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Evento"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "description": "O resultado do mapa do destino."
+                },
+                "recebidoem": false,
+                "entregas": false
+              },
+              "required": [
+                "time",
+                "datacontenttype",
+                "correlacao",
+                "traceparent",
+                "origemtopico",
+                "origemid",
+                "data"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "schemas": {
+      "Evento": {
+        "type": "object",
+        "description": "CloudEvents 1.0 em JSON, modo estruturado. Aceita atributos de extensão.",
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type"
+        ],
+        "properties": {
+          "specversion": {
+            "const": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "datacontenttype": {
+            "type": "string"
+          },
+          "correlacao": {
+            "type": "string"
+          },
+          "traceparent": {
+            "type": "string"
+          },
+          "origemtopico": {
+            "type": "string"
+          },
+          "origemid": {
+            "type": "string"
+          },
+          "recebidoem": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entregas": {
+            "type": "integer"
+          },
+          "data": {},
+          "duplicidadeverificada": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

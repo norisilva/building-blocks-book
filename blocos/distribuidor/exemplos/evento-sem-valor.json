@@ -1,0 +1,10 @@
+{
+  "specversion": "1.0",
+  "id": "evento-sem-valor-0002",
+  "source": "urn:bloco:ingestao:produto-exemplo",
+  "type": "exemplo.analise.decidida.v1",
+  "time": "2030-01-15T12:00:00Z",
+  "subject": "pedido-0002",
+  "datacontenttype": "application/json",
+  "data": { "identificador": "pedido-0002", "canal_origem": "canal-a", "decisao": "aceito" }
+}
