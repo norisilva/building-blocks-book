@@ -1,0 +1,545 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Idempotência",
+    "version": "1.0.1",
+    "description": "Estado de chaves de processamento: nova, em andamento ou concluída."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8120"
+    }
+  ],
+  "paths": {
+    "/v1/chaves/{chave}": {
+      "parameters": [
+        {
+          "name": "chave",
+          "in": "path",
+          "required": true,
+          "description": "Montada por quem chama; comece pelo nome do consumidor.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,200}$"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "reservar",
+        "summary": "Reserva a chave. Atômica: de duas reservas simultâneas, uma recebe 201.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reserva"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "A chave era nova. Quem recebeu processa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservada"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A chave já foi concluída. Quem recebeu não processa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Estado"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Outra reserva está de pé. Tentar depois de Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Estado"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Segundos até a reserva vencer, arredondados para cima."
+              }
+            }
+          },
+          "400": {
+            "description": "Chave fora do formato (chave-invalida) ou corpo malformado (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Prazo fora do intervalo ou campo desconhecido (prazo-invalido).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Armazenamento indisponível (armazenamento-indisponivel).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite de 4096 bytes (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "consultar",
+        "summary": "Consulta o estado da chave.",
+        "responses": {
+          "200": {
+            "description": "Existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Estado"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe ou venceu (nao-encontrada).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Chave fora do formato (chave-invalida) ou corpo malformado (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Armazenamento indisponível (armazenamento-indisponivel).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite de 4096 bytes (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "liberar",
+        "summary": "Libera a reserva, para quem reservou e não conseguiu processar.",
+        "responses": {
+          "204": {
+            "description": "Liberada, ou não existia."
+          },
+          "409": {
+            "description": "A chave já está concluída (ja-concluida) ou o dono não é o da reserva (dono-diferente).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Chave fora do formato (chave-invalida) ou corpo malformado (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sem dono (dono-ausente).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Armazenamento indisponível (armazenamento-indisponivel).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite de 4096 bytes (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "dono",
+            "in": "query",
+            "required": true,
+            "description": "O dono recebido na resposta 201 da reserva.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/v1/chaves/{chave}/conclusao": {
+      "parameters": [
+        {
+          "name": "chave",
+          "in": "path",
+          "required": true,
+          "description": "Montada por quem chama; comece pelo nome do consumidor.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,200}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "concluir",
+        "summary": "Marca a chave como concluída, depois que o efeito foi feito.",
+        "responses": {
+          "204": {
+            "description": "Concluída. Repetir com o mesmo dono dá a mesma resposta."
+          },
+          "404": {
+            "description": "A chave não existe ou a reserva venceu (nao-encontrada).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Chave fora do formato (chave-invalida) ou corpo malformado (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O dono não é o da reserva (dono-diferente).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite de 4096 bytes (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sem dono (dono-ausente) ou campo desconhecido (corpo-malformado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Armazenamento indisponível (armazenamento-indisponivel).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Conclusao"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saude": {
+      "get": {
+        "operationId": "consultarSaude",
+        "summary": "Saúde do processo.",
+        "responses": {
+          "200": {
+            "description": "ok ou degradado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "indisponivel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Reserva": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reserva_segundos": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 3600,
+            "default": 60,
+            "description": "Prazo da reserva sem conclusão."
+          },
+          "validade_segundos": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2592000,
+            "default": 86400,
+            "description": "Por quanto tempo a chave concluída é lembrada, contado a partir da conclusão."
+          }
+        }
+      },
+      "Estado": {
+        "type": "object",
+        "required": [
+          "estado",
+          "expira_em"
+        ],
+        "properties": {
+          "estado": {
+            "enum": [
+              "em_andamento",
+              "concluida"
+            ]
+          },
+          "expira_em": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Problema": {
+        "type": "object",
+        "description": "Erro no formato da RFC 9457.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "urn:bloco:idempotencia:erro:chave-invalida",
+              "urn:bloco:idempotencia:erro:corpo-malformado",
+              "urn:bloco:idempotencia:erro:prazo-invalido",
+              "urn:bloco:idempotencia:erro:dono-ausente",
+              "urn:bloco:idempotencia:erro:nao-encontrada",
+              "urn:bloco:idempotencia:erro:ja-concluida",
+              "urn:bloco:idempotencia:erro:dono-diferente",
+              "urn:bloco:idempotencia:erro:armazenamento-indisponivel"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Não repete o conteúdo recebido."
+          }
+        }
+      },
+      "Saude": {
+        "type": "object",
+        "required": [
+          "bloco",
+          "versao",
+          "estado",
+          "pronto",
+          "contadores"
+        ],
+        "properties": {
+          "bloco": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "ok",
+              "degradado",
+              "indisponivel"
+            ]
+          },
+          "dependencias": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                "ok",
+                "indisponivel"
+              ]
+            }
+          },
+          "contadores": {
+            "type": "object",
+            "properties": {
+              "reservas": {
+                "type": "integer"
+              },
+              "repetidas": {
+                "type": "integer"
+              },
+              "conclusoes": {
+                "type": "integer"
+              },
+              "liberacoes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "reservas",
+              "repetidas",
+              "conclusoes",
+              "liberacoes"
+            ]
+          },
+          "pronto": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Conclusao": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dono"
+        ],
+        "properties": {
+          "dono": {
+            "type": "string",
+            "minLength": 1,
+            "description": "O dono recebido na resposta 201 da reserva."
+          }
+        }
+      },
+      "Reservada": {
+        "type": "object",
+        "required": [
+          "estado",
+          "dono",
+          "expira_em"
+        ],
+        "properties": {
+          "estado": {
+            "const": "em_andamento"
+          },
+          "dono": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Sorteado pelo serviço. Só quem reservou o conhece."
+          },
+          "expira_em": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}
