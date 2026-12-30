@@ -1,0 +1,1146 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Contrato do transporte",
+    "version": "1.0.0",
+    "description": "Tópicos, assinaturas, confirmação, reentrega e mensagens mortas sobre HTTP. Texto explicativo em docs/CONTRATO-DO-TRANSPORTE.md."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8090"
+    }
+  ],
+  "paths": {
+    "/v1/topicos/{topico}/mensagens": {
+      "parameters": [
+        {
+          "name": "topico",
+          "in": "path",
+          "required": true,
+          "description": "Nome do tópico.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "publicar",
+        "summary": "Publica um evento no tópico.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/cloudevents+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Evento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Aceito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Publicacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo malformado, incompleto ou com mais de 100 níveis de aninhamento, evento inválido ou nome inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo acima de 256 KiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha de armazenamento.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topicos/{topico}/assinaturas/{assinatura}": {
+      "parameters": [
+        {
+          "name": "topico",
+          "in": "path",
+          "required": true,
+          "description": "Nome do tópico.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        },
+        {
+          "name": "assinatura",
+          "in": "path",
+          "required": true,
+          "description": "Nome da assinatura.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "assinar",
+        "summary": "Cria a assinatura ou confirma que ela existe. Idempotente.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Assinatura"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Já existia; parâmetros atualizados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assinatura"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Criada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assinatura"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nome inválido ou corpo malformado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo acima de 256 KiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parâmetro fora do intervalo.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha de armazenamento.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topicos/{topico}/assinaturas/{assinatura}/leituras": {
+      "parameters": [
+        {
+          "name": "topico",
+          "in": "path",
+          "required": true,
+          "description": "Nome do tópico.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        },
+        {
+          "name": "assinatura",
+          "in": "path",
+          "required": true,
+          "description": "Nome da assinatura.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "ler",
+        "summary": "Lê mensagens disponíveis; cada uma fica invisível pelo prazo de visibilidade.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeLeitura"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lista, possivelmente vazia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leitura"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nome inválido ou corpo malformado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Assinatura inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo acima de 256 KiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parâmetro fora do intervalo.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha de armazenamento.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topicos/{topico}/assinaturas/{assinatura}/confirmacoes": {
+      "parameters": [
+        {
+          "name": "topico",
+          "in": "path",
+          "required": true,
+          "description": "Nome do tópico.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        },
+        {
+          "name": "assinatura",
+          "in": "path",
+          "required": true,
+          "description": "Nome da assinatura.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "confirmar",
+        "summary": "Confirma mensagens pelo recibo.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "recibos"
+                ],
+                "properties": {
+                  "recibos": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recibo vencido volta em desconhecidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Confirmacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nome inválido ou corpo malformado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Assinatura inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo acima de 256 KiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parâmetro fora do intervalo.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha de armazenamento.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topicos/{topico}/assinaturas/{assinatura}/rejeicoes": {
+      "parameters": [
+        {
+          "name": "topico",
+          "in": "path",
+          "required": true,
+          "description": "Nome do tópico.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        },
+        {
+          "name": "assinatura",
+          "in": "path",
+          "required": true,
+          "description": "Nome da assinatura.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "rejeitar",
+        "summary": "Devolve mensagens para reentrega, com atraso, ou as envia às mortas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeRejeicao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recibo vencido volta em desconhecidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rejeicao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nome inválido ou corpo malformado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Assinatura inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo acima de 256 KiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parâmetro fora do intervalo.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha de armazenamento.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topicos/{topico}/assinaturas/{assinatura}/mortas": {
+      "parameters": [
+        {
+          "name": "topico",
+          "in": "path",
+          "required": true,
+          "description": "Nome do tópico.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        },
+        {
+          "name": "assinatura",
+          "in": "path",
+          "required": true,
+          "description": "Nome da assinatura.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listarMortas",
+        "summary": "Lista as mensagens mortas da assinatura.",
+        "parameters": [
+          {
+            "name": "max",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mortas"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nome inválido ou corpo malformado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Assinatura inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parâmetro fora do intervalo.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha de armazenamento.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topicos/{topico}/assinaturas/{assinatura}/mortas/{posicao}/reenvio": {
+      "parameters": [
+        {
+          "name": "topico",
+          "in": "path",
+          "required": true,
+          "description": "Nome do tópico.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        },
+        {
+          "name": "assinatura",
+          "in": "path",
+          "required": true,
+          "description": "Nome da assinatura.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          }
+        },
+        {
+          "name": "posicao",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reenviarMorta",
+        "summary": "Devolve a mensagem morta para a assinatura, com a contagem de entregas em zero.",
+        "responses": {
+          "204": {
+            "description": "Reenviada."
+          },
+          "400": {
+            "description": "Nome inválido ou corpo malformado.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Posição não está entre as mortas.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha de armazenamento.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topicos": {
+      "get": {
+        "operationId": "listarTopicos",
+        "summary": "Contagens por tópico e assinatura, para diagnóstico.",
+        "responses": {
+          "200": {
+            "description": "Lista.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Topicos"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha de armazenamento.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saude": {
+      "get": {
+        "operationId": "consultarSaude",
+        "summary": "Saúde do processo.",
+        "responses": {
+          "200": {
+            "description": "ok ou degradado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "indisponivel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Evento": {
+        "type": "object",
+        "description": "CloudEvents 1.0 em JSON, modo estruturado. Aceita atributos de extensão. No máximo 100 níveis de aninhamento, contando o próprio evento.",
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type"
+        ],
+        "properties": {
+          "specversion": {
+            "const": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "datacontenttype": {
+            "type": "string"
+          },
+          "correlacao": {
+            "type": "string"
+          },
+          "traceparent": {
+            "type": "string"
+          },
+          "origemtopico": {
+            "type": "string"
+          },
+          "origemid": {
+            "type": "string"
+          },
+          "recebidoem": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entregas": {
+            "type": "integer"
+          },
+          "data": {},
+          "duplicidadeverificada": {}
+        },
+        "additionalProperties": true
+      },
+      "Problema": {
+        "type": "object",
+        "description": "Erro no formato da RFC 9457.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "urn:ferramenta:transporte-local:erro:<codigo>. Além dos códigos de cada rota, qualquer pedido pode receber metodo-nao-permitido (405) ou pedido-invalido, para pedido HTTP recusado antes das rotas."
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Não repete o conteúdo recebido."
+          }
+        }
+      },
+      "Saude": {
+        "type": "object",
+        "required": [
+          "bloco",
+          "versao",
+          "estado",
+          "pronto",
+          "contadores",
+          "assinaturas"
+        ],
+        "properties": {
+          "bloco": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "ok",
+              "degradado",
+              "indisponivel"
+            ]
+          },
+          "contadores": {
+            "type": "object",
+            "required": [
+              "publicadas",
+              "mortas"
+            ],
+            "properties": {
+              "publicadas": {
+                "type": "integer",
+                "description": "Vive em memória e zera no reinício."
+              },
+              "mortas": {
+                "type": "integer",
+                "description": "Soma das mortas de todas as assinaturas, lida do armazenamento."
+              }
+            }
+          },
+          "pronto": {
+            "type": "boolean",
+            "description": "Verdadeiro depois que o armazenamento foi aberto."
+          },
+          "assinaturas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "topico",
+                "assinatura",
+                "pendentes",
+                "em_processamento",
+                "mortas"
+              ],
+              "properties": {
+                "topico": {
+                  "type": "string"
+                },
+                "assinatura": {
+                  "type": "string"
+                },
+                "pendentes": {
+                  "type": "integer"
+                },
+                "em_processamento": {
+                  "type": "integer"
+                },
+                "mortas": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Publicacao": {
+        "type": "object",
+        "required": [
+          "topico",
+          "posicao"
+        ],
+        "properties": {
+          "topico": {
+            "type": "string"
+          },
+          "posicao": {
+            "type": "integer",
+            "description": "Número de ordem da mensagem no tópico."
+          },
+          "assinaturas": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Quantas assinaturas receberam a cópia. Zero quer dizer que ninguém vai receber a mensagem. Opcional: ausência é contagem desconhecida. O transporte-local sempre preenche."
+          }
+        }
+      },
+      "Assinatura": {
+        "type": "object",
+        "properties": {
+          "max_entregas": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 5
+          },
+          "visibilidade_segundos": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 3600,
+            "default": 30
+          }
+        }
+      },
+      "PedidoDeLeitura": {
+        "type": "object",
+        "properties": {
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10
+          },
+          "espera_segundos": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "default": 0
+          }
+        }
+      },
+      "Leitura": {
+        "type": "object",
+        "required": [
+          "mensagens"
+        ],
+        "properties": {
+          "mensagens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entrega"
+            }
+          }
+        }
+      },
+      "Entrega": {
+        "type": "object",
+        "required": [
+          "recibo",
+          "entregas",
+          "evento"
+        ],
+        "properties": {
+          "recibo": {
+            "type": "string",
+            "description": "Muda a cada entrega; vale até o fim do prazo de visibilidade."
+          },
+          "entregas": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "evento": {
+            "$ref": "#/components/schemas/Evento"
+          }
+        }
+      },
+      "Confirmacao": {
+        "type": "object",
+        "required": [
+          "confirmados",
+          "desconhecidos"
+        ],
+        "properties": {
+          "confirmados": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "desconhecidos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        }
+      },
+      "PedidoDeRejeicao": {
+        "type": "object",
+        "required": [
+          "recibos"
+        ],
+        "properties": {
+          "recibos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "atraso_segundos": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3600,
+            "default": 0
+          },
+          "definitivo": {
+            "type": "boolean",
+            "default": false
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Não deve conter dado do evento. Guardado só na rejeição definitiva; na rejeição com atraso é aceito e descartado."
+          }
+        }
+      },
+      "Rejeicao": {
+        "type": "object",
+        "required": [
+          "rejeitados",
+          "desconhecidos"
+        ],
+        "properties": {
+          "rejeitados": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "desconhecidos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        }
+      },
+      "Mortas": {
+        "type": "object",
+        "required": [
+          "mortas"
+        ],
+        "properties": {
+          "mortas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "posicao",
+                "entregas",
+                "motivo",
+                "morta_em",
+                "evento"
+              ],
+              "properties": {
+                "posicao": {
+                  "type": "integer"
+                },
+                "entregas": {
+                  "type": "integer"
+                },
+                "motivo": {
+                  "type": "string"
+                },
+                "morta_em": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "evento": {
+                  "$ref": "#/components/schemas/Evento"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Topicos": {
+        "type": "object",
+        "required": [
+          "topicos"
+        ],
+        "properties": {
+          "topicos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "topico",
+                "mensagens",
+                "assinaturas"
+              ],
+              "properties": {
+                "topico": {
+                  "type": "string"
+                },
+                "mensagens": {
+                  "type": "integer"
+                },
+                "assinaturas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "assinatura",
+                      "pendentes",
+                      "em_processamento",
+                      "mortas"
+                    ],
+                    "properties": {
+                      "assinatura": {
+                        "type": "string"
+                      },
+                      "pendentes": {
+                        "type": "integer"
+                      },
+                      "em_processamento": {
+                        "type": "integer"
+                      },
+                      "mortas": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
