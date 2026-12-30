@@ -1,0 +1,240 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "comunicacao",
+    "version": "1.0.2",
+    "description": "Lê um tópico de origem e publica um pedido de envio por canal no tópico de comunicações."
+  },
+  "defaultContentType": "application/cloudevents+json",
+  "servers": {
+    "local": {
+      "host": "127.0.0.1:8090",
+      "protocol": "http",
+      "description": "Transporte local de desenvolvimento. Ver docs/CONTRATO-DO-TRANSPORTE.md."
+    }
+  },
+  "channels": {
+    "origem": {
+      "address": "{topico}",
+      "description": "origem.topico da configuração.",
+      "messages": {
+        "EventoDeOrigem": {
+          "$ref": "#/components/messages/EventoDeOrigem"
+        }
+      },
+      "parameters": {
+        "topico": {
+          "description": "origem.topico"
+        }
+      }
+    },
+    "saida": {
+      "address": "{topico}",
+      "description": "saida.topico da configuração.",
+      "messages": {
+        "PedidoDeEnvio": {
+          "$ref": "#/components/messages/PedidoDeEnvio"
+        }
+      },
+      "parameters": {
+        "topico": {
+          "description": "saida.topico"
+        }
+      }
+    }
+  },
+  "operations": {
+    "lerOrigem": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/origem"
+      },
+      "summary": "Lê o evento que pode gerar comunicação.",
+      "messages": [
+        {
+          "$ref": "#/channels/origem/messages/EventoDeOrigem"
+        }
+      ]
+    },
+    "publicarPedido": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saida"
+      },
+      "summary": "Publica um pedido por canal da regra que casou.",
+      "messages": [
+        {
+          "$ref": "#/channels/saida/messages/PedidoDeEnvio"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "EventoDeOrigem": {
+        "name": "EventoDeOrigem",
+        "title": "EventoDeOrigem",
+        "summary": "Evento de qualquer type, com data em objeto.",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Evento"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "PedidoDeEnvio": {
+        "name": "PedidoDeEnvio",
+        "title": "PedidoDeEnvio",
+        "summary": "type igual a saida.tipo; id determinístico por origem, modelo e canal.",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Evento"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "canal",
+                    "destinatario",
+                    "corpo",
+                    "modelo",
+                    "versao_modelo"
+                  ],
+                  "properties": {
+                    "canal": {
+                      "enum": [
+                        "sms",
+                        "whatsapp",
+                        "email"
+                      ]
+                    },
+                    "destinatario": {
+                      "type": "string",
+                      "description": "Dado pessoal. Telefone ou endereço de e-mail, como veio no evento."
+                    },
+                    "assunto": {
+                      "type": "string",
+                      "description": "Só em e-mail."
+                    },
+                    "corpo": {
+                      "type": "string",
+                      "description": "Texto simples, já preenchido."
+                    },
+                    "modelo": {
+                      "type": "string"
+                    },
+                    "versao_modelo": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "time",
+                "datacontenttype",
+                "correlacao",
+                "traceparent",
+                "origemtopico",
+                "origemid",
+                "data"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "recebidoem"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "entregas"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "schemas": {
+      "Evento": {
+        "type": "object",
+        "description": "CloudEvents 1.0 em JSON, modo estruturado. Aceita atributos de extensão.",
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type"
+        ],
+        "properties": {
+          "specversion": {
+            "const": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "datacontenttype": {
+            "type": "string"
+          },
+          "correlacao": {
+            "type": "string"
+          },
+          "traceparent": {
+            "type": "string"
+          },
+          "origemtopico": {
+            "type": "string"
+          },
+          "origemid": {
+            "type": "string"
+          },
+          "recebidoem": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entregas": {
+            "type": "integer"
+          },
+          "data": {},
+          "duplicidadeverificada": {
+            "type": "boolean",
+            "description": "Copiado da origem, se ela tem."
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

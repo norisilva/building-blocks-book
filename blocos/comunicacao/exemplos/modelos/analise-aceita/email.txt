@@ -1,0 +1,5 @@
+Assunto: Pedido {{$.identificador}} aprovado
+
+Olá.
+
+A análise do pedido {{$.identificador}} terminou e ele foi aprovado.
