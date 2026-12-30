@@ -22,7 +22,7 @@
   "saude": "/saude",
   "usa": [],
   "como_falha": {
-    "modos": ["processo fora do ar", "um destino não aceita publicação", "um destino sem assinante", "evento sem campo que o mapa exige", "projeção recusada pelo transporte por causa do conteúdo", "queda entre publicar e confirmar", "transporte fora do ar"],
+    "modos": ["processo fora do ar", "um destino não aceita publicação", "um destino sem assinante", "evento sem campo que o mapa exige", "projeção recusada pelo transporte por causa do conteúdo", "queda entre publicar e confirmar", "transporte fora do ar", "reinícios seguidos do bloco com um destino que não aceita publicação, ou com uma mensagem que sempre falha no lote, que podem levar boas para as mortas"],
     "isolamento": "Reage depois da decisão publicada: a falha atrasa as saídas e não impede o produto de decidir. Os destinos de um mesmo processo param juntos.",
     "consumidor_faz": "Descarta id repetido, corrige o destino ou o mapa, reenvia as mensagens mortas e, para isolar destinos, roda um processo por destino."
   },

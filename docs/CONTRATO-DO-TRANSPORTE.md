@@ -246,7 +246,7 @@ A `ponte-de-transporte` testa este encaixe contra um emulador de SNS e SQS. Para
 Onde o encaixe é imperfeito:
 
 - Brokers baseados em registro com posição por partição não têm confirmação por mensagem nem prazo de visibilidade. Neles, o adaptador teria de emular as duas coisas, e a emulação muda a garantia de ordem.
-- A listagem e o reenvio de mensagens mortas podem virar operação administrativa do broker, fora do adaptador. A `ponte-de-transporte` oferece as duas operações. Nela, as mortas expiram em 14 dias, o evento vai até 255 KiB, os recibos não sobrevivem ao reinício e a leitura interrompida conta como entrega.
+- A listagem e o reenvio de mensagens mortas podem virar operação administrativa do broker, fora do adaptador. A `ponte-de-transporte` oferece as duas operações. Nela, as mortas expiram em 14 dias, o evento vai até 255 KiB, os recibos não sobrevivem ao reinício e a leitura interrompida conta como entrega. Levar as esgotadas para as mortas consome o prazo das outras do lote, com as condições descritas no README dela.
 - O limite de 256 KiB é o do transporte local. Cada broker tem o seu.
 - Serviços de fila gerenciada costumam aceitar prazo de visibilidade e atraso só em segundos inteiros. O adaptador arredonda as frações para cima, como faz a `ponte-de-transporte`.
 - Um broker que não informa quantas assinaturas receberam a publicação deixa a regra 3 da seção 3 sem efeito. Nele, a proteção é a regra 2: a assinatura criada pela infraestrutura, antes dos processos.

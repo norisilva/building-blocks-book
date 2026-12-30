@@ -92,6 +92,8 @@ A pausa é a de `docs/ARQUITETURA.md`, seção 7.4. A única dependência é o t
 
 Depois de uma falha temporária, e até uma mensagem ser confirmada, o bloco lê com `max` igual a 1. Assim, uma mensagem que sempre falha não gasta as entregas das outras: as que estavam no mesmo lote perdem só aquela entrega.
 
+A proteção vale para uma só mensagem ruim, com `max_entregas` de 2 ou mais e enquanto o processo não reinicia. A marca da leitura unitária vive só em memória, e o reinício devolve a leitura a `leitura.max`. As boas que vêm depois da ruim no lote vão para as mortas quando há um reinício em cada uma das primeiras `max_entregas` menos 1 pausas: um com `max_entregas` 2, quatro seguidos com 5. Queda durante o tratamento da ruim também conta. O código fica assim nesta versão, porque guardar a marca pediria estado em disco no bloco. `leitura.max` igual a 1 evita a perda. Se a saída não aceita nenhuma publicação, os mesmos reinícios levam o lote inteiro para as mortas, sem nenhuma ruim, e `leitura.max` igual a 1 só reduz a perda.
+
 A proteção tem dois limites, e o README os repete:
 
 - vale para uma mensagem ruim. Com várias, intercaladas com boas, cada confirmação devolve a leitura a `leitura.max`, a ruim seguinte falha, e as boas de trás perdem mais uma entrega. Parte delas pode ir para as mortas sem ter falhado. `leitura.max` igual a 1 evita a perda em lote, ao preço de mais leituras;
@@ -160,7 +162,7 @@ O bloco reage depois da decisão. A falha dele atrasa a comunicação e não imp
 | Texto de SMS acima do limite | Idem | Idem | Encurta o modelo |
 | Evento com texto que não cabe em UTF-8 | Idem | Rejeição definitiva | Corrige o produto e reenvia |
 | Pedido recusado pelo transporte com 400 ou 413 | O pedido daquele canal não sai. Canal já publicado não é desfeito | Rejeição definitiva, porque repetir não resolve | Corrige o evento ou reduz o texto e reenvia |
-| Mensagem que sempre provoca falha temporária | As outras esperam os intervalos da pausa | Leitura de uma em uma até a próxima confirmação. Só ela chega às mortas | Investiga a mensagem morta |
+| Mensagem que sempre provoca falha temporária | As outras esperam os intervalos da pausa | Leitura de uma em uma até a próxima confirmação. Só ela chega às mortas, nas condições da seção "Pausa"; com reinícios seguidos do bloco ou várias ruins, boas também chegam | Investiga as mortas e reenvia as boas. Usa `leitura.max` igual a 1 para evitar a perda |
 | Modelo ausente ou incompleto | O processo não sobe | A falha aparece ao iniciar, antes de qualquer mensagem | Corrige a pasta de modelos |
 | Modelo com texto errado | Todos os destinatários recebem o texto errado | Nenhum automático. A versão do modelo vai em cada evento, o que permite saber quem recebeu qual texto | Revisa o modelo como se revisa código e preenche com os eventos de exemplo antes de trocar |
 | Queda entre publicar e confirmar | O pedido é publicado de novo | O `id` é o mesmo nas duas publicações | O sistema de envio descarta `id` repetido. Sem isso, a pessoa recebe a mensagem duas vezes |
@@ -206,7 +208,7 @@ Ciclo:
 19. A mensagem só é confirmada depois que todas as publicações responderam com sucesso.
 20. Publicação respondida com `assinaturas` igual a zero: com `recusar`, a mensagem não é confirmada e é rejeitada com atraso; com `seguir`, é confirmada. Nos dois casos `sem_assinante` sobe. Resposta sem o campo conta como publicada.
 21. Em pausa, as mensagens restantes do lote são rejeitadas com o mesmo atraso e o bloco não lê até o fim do intervalo, que dobra a cada falha seguida, até o máximo. Uma mensagem confirmada devolve o intervalo ao inicial e `/saude` a `ok`.
-27. Lote com uma mensagem que sempre falha e duas boas: só a ruim vai para as mortas, e as boas são confirmadas na segunda entrega. Depois da falha, a leitura pede `max` igual a 1 até uma mensagem ser confirmada, mesmo que uma leitura falhe no meio.
+27. Lote com uma mensagem que sempre falha e duas boas, com `max_entregas` de 2 ou mais e sem reinício do bloco: só a ruim vai para as mortas, e as boas são confirmadas na segunda entrega. Depois da falha, a leitura pede `max` igual a 1 até uma mensagem ser confirmada, mesmo que uma leitura falhe no meio.
 
 Configuração e saúde:
 

@@ -151,7 +151,7 @@ As oito etapas, com os comandos, estão em `desafio/README.md`: perguntar ao cat
 
 As etapas 7 e 8 são as que ligam o exercício ao livro. A 7 mostra o preço do bloco compartilhado, que é o risco concentrado em tempo de execução. A 8 mostra o ganho, e deixa a conta para o leitor fazer com os próprios números.
 
-O que o leitor vê na etapa 7 não depende de quanto tempo o bloco fica parado. Com o produto ou a `idempotencia` fora, a `ingestao` para de ler e sonda a rota de saúde, sem gastar mensagem (`docs/ARQUITETURA.md`, seção 7.4). Cada parada custa uma entrega às mensagens que estavam em mãos naquele instante, e nenhuma às outras. Depois da parada, a leitura volta com uma mensagem por vez, até a primeira confirmação.
+O que o leitor vê na etapa 7 não depende de quanto tempo o bloco fica parado. Com o produto ou a `idempotencia` fora, a `ingestao` para de ler e sonda a rota de saúde, sem gastar mensagem (`docs/ARQUITETURA.md`, seção 7.4). Cada parada custa uma entrega às mensagens que estavam em mãos naquele instante, e nenhuma às outras. Depois da parada, a leitura volta com uma mensagem por vez, até a primeira confirmação. Isso vale enquanto a própria `ingestao` não reinicia. Se ela reinicia várias vezes com o produto ou a `idempotencia` ainda fora, o lote inteiro pode ir para as mortas, sem nenhuma mensagem ruim: com `max_entregas` 5, o padrão, são quatro reinícios, um por pausa. As condições estão na mesma seção 7.4.
 
 ## 6. Critérios de aceite do produto
 

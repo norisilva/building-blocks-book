@@ -22,7 +22,7 @@
   "saude": "/saude",
   "usa": [],
   "como_falha": {
-    "modos": ["processo fora do ar", "evento sem campo que o modelo usa", "texto de SMS acima do limite", "modelo ausente ou incompleto", "modelo com texto errado", "queda entre publicar e confirmar", "evento sem regra", "tópico de comunicações sem assinante", "transporte fora do ar"],
+    "modos": ["processo fora do ar", "evento sem campo que o modelo usa", "texto de SMS acima do limite", "modelo ausente ou incompleto", "modelo com texto errado", "queda entre publicar e confirmar", "evento sem regra", "tópico de comunicações sem assinante", "transporte fora do ar", "reinícios seguidos do bloco com a saída sem aceitar publicação, ou com uma mensagem que sempre falha no lote, que podem levar boas para as mortas"],
     "isolamento": "Reage depois da decisão publicada: a falha atrasa a comunicação e não impede a decisão. Um evento que o modelo não aceita é rejeitado sozinho. Texto errado no modelo não tem isolamento automático.",
     "consumidor_faz": "Descarta id repetido no sistema de envio, revisa o modelo antes de trocar, reenvia as mensagens mortas e acompanha o contador sem_regra."
   },

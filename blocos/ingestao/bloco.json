@@ -70,7 +70,8 @@
       "transporte fora do ar",
       "idempotencia indisponível",
       "tópico de saída sem assinante",
-      "mapa errado que converte"
+      "mapa errado que converte",
+      "reinícios seguidos do bloco com o produto ou a idempotencia fora do ar, ou com uma mensagem que sempre falha no lote, que podem levar boas para as mortas"
     ],
     "isolamento": "Roda uma por produto. Na falha de uma dependência, para de ler, e as mensagens esperam no transporte. Um mapa errado que converte não tem isolamento automático.",
     "consumidor_faz": "Trata id repetido, responde 422 ao que nunca vai aceitar, testa o mapa antes de trocar a configuração e reenvia as mensagens mortas depois da correção."

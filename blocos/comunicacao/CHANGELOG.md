@@ -14,6 +14,6 @@
 - Leitura de um tópico, escolha do modelo por regra e publicação de um pedido de envio por canal: SMS, WhatsApp e e-mail.
 - Modelos versionados, conferidos ao iniciar.
 - Pausa com intervalo crescente em falha temporária e rejeição definitiva em erro de preenchimento.
-- Leitura de uma mensagem por vez depois de falha temporária, até a próxima confirmação, para que uma mensagem ruim não leve as outras para as mortas.
+- Leitura de uma mensagem por vez depois de falha temporária, até a próxima confirmação, para que uma mensagem ruim não leve as outras para as mortas. Os limites dessa proteção estão no README, em "Limites da pausa".
 - Endereço de transporte inválido e pausa acima de 3600 segundos encerram com código 2.
 - Contratos em `contrato/asyncapi.json` e `contrato/configuracao.schema.json`.

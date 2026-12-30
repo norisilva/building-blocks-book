@@ -101,9 +101,33 @@ Como o `transporte-local`, a ponte é dependência comum de todos os blocos: se 
 | Falha no meio da publicação | a mensagem pode ter sido aceita ou não | Publica de novo com o mesmo `id`. Quem lê trata a repetição |
 | O provedor recusa uma operação | a operação responde `500`, e o log traz o código do provedor, sem o conteúdo do evento | Igual ao emulador fora do ar. O recibo continua valendo até o fim do prazo |
 | Falha ao levar uma mensagem esgotada para as mortas | a leitura entrega as outras do lote, o log traz um `aviso`, e a esgotada volta à fila no fim do prazo de visibilidade | Nada. Uma leitura seguinte tenta de novo; a contagem gravada na morta inclui as tentativas que falharam |
+| Gravação lenta no provedor, com esgotadas e boas na mesma leitura | o prazo das boas corre enquanto as esgotadas são levadas para as mortas; uma boa pode chegar com o recibo vencido, repetida, ou ir para as mortas | Veja "Esgotadas e boas na mesma leitura", abaixo |
 | Falha no meio da assinatura | o `PUT` responde `500`. Se a assinatura ainda não existia, a leitura continua em `404` | Repete o `PUT`, que completa o que faltou |
 | Falha ao confirmar vários recibos | responde `500`, e parte pode ter sido confirmada | Repete o pedido; os já confirmados voltam em `desconhecidos` |
 | Recursos apagados ou emulador reiniciado sem persistência | leitura e confirmação respondem `404` | Assina de novo. As mensagens não voltam |
+
+### Esgotadas e boas na mesma leitura
+
+A ponte leva as esgotadas para as mortas uma a uma, dentro da leitura, com duas operações no provedor para cada, e só depois responde. O prazo de visibilidade das boas começa quando o lote chega. Há problema quando o número de esgotadas, vezes o tempo das duas operações, somado ao trabalho de quem lê até confirmar, passa de `visibilidade_segundos`.
+
+Medido no emulador, com visibilidade de 4 segundos, quatro esgotadas e uma boa no lote, e atraso posto em cada operação:
+
+| Atraso por operação | `max_entregas` | O que aconteceu com a boa |
+| :---- | :---- | :---- |
+| nenhum, ou 0,25 s | 2 | confirmada na primeira entrega |
+| 0,4 s, e quem lê trabalha 1,5 s | 2 | o recibo volta em `desconhecidos`; a leitura seguinte a entrega de novo, e ela é confirmada |
+| 0,8 s | 2 | vem duas vezes na mesma resposta; o primeiro recibo é desconhecido, e o segundo confirma |
+| 0,8 s | 1 | vem com o recibo vencido e já está nas mortas |
+| 0,8 s, e quem lê desiste aos 3 s | 2 | vai para as mortas na leitura seguinte, sem ter chegado a ninguém |
+
+A boa não some: fica nas mortas, com o motivo `limite de entregas`. Com visibilidade de 30 segundos e nove esgotadas em um lote de dez, a conta dá cerca de 1,7 s por operação para o prazo vencer dentro da leitura; isso é cálculo, e não medição. Com `max_entregas` 5, com os blocos no papel de quem lê e no provedor real, nada disso foi testado.
+
+O código fica assim nesta versão. Quem lê pode:
+
+- ler com `max` igual a 1, que dá a cada mensagem o próprio prazo, ao preço de mais leituras. No teste, a boa foi confirmada;
+- aumentar `visibilidade_segundos`, para o prazo cobrir a conta acima;
+- evitar `max_entregas` 1 e 2, tratar `desconhecidos` como aviso de repetição e descartar `id` repetido;
+- olhar as mortas com motivo `limite de entregas` e reenviar as boas.
 
 ## Como testar
 

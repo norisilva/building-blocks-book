@@ -26,6 +26,8 @@ Cumpre o [contrato do transporte](../../docs/CONTRATO-DO-TRANSPORTE.md) sobre um
 
 A ponte não usa o desvio automático do provedor para as mortas: ele não registra o motivo, a contagem nem o instante que o contrato pede.
 
+Limite conhecido: as esgotadas são enterradas em série, dentro da leitura, e esse tempo sai do prazo de visibilidade das boas do mesmo lote. Se o provedor demora a gravar, uma boa pode sair com o recibo vencido, repetida na mesma resposta, ou ir para as mortas sem que alguém a tenha recebido com recibo válido. A leitura com `max` igual a 1 não junta boa e esgotada. O código fica assim nesta versão, e nenhum teste da suíte cobre o caso. As condições medidas estão no [README](README.md), em "Esgotadas e boas na mesma leitura".
+
 ## Critérios de aceite
 
 | Código | Critério | Teste |
@@ -39,5 +41,5 @@ A ponte não usa o desvio automático do provedor para as mortas: ele não regis
 | P7 | leitores e pontes diferentes dividem a assinatura sem repetir mensagem, dentro do prazo de visibilidade; fora dele vale a entrega de ao menos uma vez | `test_falhas` |
 | P8 | a mesma sequência de chamadas tem o mesmo status e corpo no `transporte-local` e na ponte | `test_equivalencia` |
 | P9 | o recibo vale o prazo de visibilidade contado da chegada da mensagem, mesmo quando ela chega no fim da espera | `test_falhas` |
-| P10 | falha ao enterrar uma esgotada não perde as outras do lote, e assinatura pela metade não conta como criada | `test_falhas` |
+| P10 | falha ao enterrar uma esgotada não perde as outras do lote, salvo o limite de tempo descrito acima, e assinatura pela metade não conta como criada | `test_falhas` |
 | C1 a C4 | os comuns de `docs/ARQUITETURA.md`, 7.10 | `test_endereco` |

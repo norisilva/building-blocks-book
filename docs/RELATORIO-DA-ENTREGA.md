@@ -214,7 +214,7 @@ As falhas vieram das revisões e do QA. Nas três primeiras, a correção foi de
 - **O defeito:** o bloco lê um lote. A primeira mensagem falha, e ele devolve o lote inteiro. Cada devolução gasta uma entrega de todas. Quando o limite acaba, as boas vão para as mortas sem terem sido tentadas.
 - **O que mudou:** depois de uma falha temporária, `ingestao`, `distribuidor` e `comunicacao` leem uma mensagem por vez até confirmar alguma. O preço é vazão menor nesse período.
 - **A prova:** sem a correção, no `distribuidor` e na `ingestao`, `python -m unittest testes.test_falhas -k ruim_nao_leva` e `python -m unittest testes.test_ciclo -k ruim_nao_leva` mostram as mortas `['ruim', 'boa1', 'boa2']` no lugar de `['ruim']`.
-- **O que continua:** várias ruins intercaladas com boas ainda podem levar boas para as mortas. Os README dizem isso, e no `distribuidor` há um teste que registra o limite.
+- **O que continua:** várias ruins intercaladas com boas ainda podem levar boas para as mortas. Os README dizem isso, e no `distribuidor` há um teste que registra o limite. Reinícios do bloco também podem, mesmo com uma só ruim, porque a marca da leitura unitária vive só em memória: basta um, na primeira pausa, com `max_entregas` 2, e são quatro seguidos, um por pausa, com 5, o padrão. Isso foi reproduzido nos três blocos, sobre o `transporte-local`, e não tem teste na suíte. O código ficou como está, porque guardar a marca pediria estado em disco no bloco. Com a dependência fora do ar, os mesmos reinícios levam o lote inteiro para as mortas, sem nenhuma ruim; também foi reproduzido nos três. `leitura.max` igual a 1 evita a perda no caso da ruim e só a reduz com a dependência fora (`docs/ARQUITETURA.md`, seção 7.4).
 - **A lição:** contar entregas por mensagem não isola a falha quando a devolução é por lote.
 
 ### 6.2 O JSON que escapava acento e estourava o limite
@@ -290,6 +290,8 @@ Os motivos estão em `docs/ARQUITETURA.md`, seção 4.
 - A ponte contra o emulador a partir do Linux: 30 dos 34 testes foram pulados. Linux fora de contêiner e com Python diferente do 3.11 também não.
 - O servidor MCP com uma aplicação cliente real, e o prompt do desafio com um agente de verdade.
 - Disco cheio no `transporte-local`, e a validade de 14 dias das mensagens na ponte.
+- O reinício de um bloco durante a pausa sobre a `ponte-de-transporte`, e com várias mensagens ruins no lote.
+- Os blocos como leitores da ponte quando ela demora a levar esgotadas para as mortas. Com um cliente de teste e atraso posto no provedor, uma boa do mesmo lote foi para as mortas sem ter chegado a ninguém. É um limite aceito nesta versão, com as condições no README da ponte.
 - A queda exata entre publicar e confirmar, na caixa-preta (relato do QA).
 - Exemplos e respostas contra os esquemas com um validador completo de JSON Schema (relato do QA).
 

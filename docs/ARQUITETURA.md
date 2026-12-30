@@ -379,12 +379,12 @@ Em processamento de evento:
 - Só se confirma a mensagem depois que todo o efeito dela foi publicado.
 - Publicação que o transporte responde com `assinaturas` igual a zero não conta como efeito publicado, salvo configuração em contrário (`docs/CONTRATO-DO-TRANSPORTE.md`, seção 3).
 
-Pausa. Vale igual para `ingestao`, `distribuidor` e `comunicacao`. Cada leitura conta como uma entrega no transporte; se a dependência está fora e o bloco continua lendo, mensagens boas gastam as entregas e vão para as mortas. A pausa existe para que uma parada custe no máximo uma entrega às mensagens que estavam em mãos, e nenhuma às outras.
+Pausa. Vale igual para `ingestao`, `distribuidor` e `comunicacao`. Cada leitura conta como uma entrega no transporte; se a dependência está fora e o bloco continua lendo, mensagens boas gastam as entregas e vão para as mortas. A pausa existe para que uma parada custe no máximo uma entrega às mensagens que estavam em mãos, e nenhuma às outras. Isso vale enquanto o processo do bloco não reinicia; o limite está no fim desta parte.
 
 1. Na falha temporária, o bloco rejeita a mensagem com `atraso_segundos` igual ao intervalo de pausa atual. As mensagens do mesmo lote que ainda não foram tratadas são rejeitadas com o mesmo atraso, sem processamento.
 2. O intervalo começa em `pausa.inicial_segundos`, dobra a cada falha temporária seguida e para em `pausa.maxima_segundos`. Volta ao inicial quando uma mensagem é tratada e confirmada.
 3. Durante o intervalo, o bloco não lê nenhuma mensagem. A pausa é do processo inteiro, e não de uma entrada.
-4. No fim do intervalo, o bloco sonda a dependência que falhou, sem usar mensagem. Se a sonda falha, o intervalo dobra e a espera recomeça. Se passa, o bloco volta a ler, com `max` igual a 1 no tópico em que a falha ocorreu, até confirmar uma mensagem desse tópico, e só então retoma `leitura.max`. Os outros tópicos seguem com `leitura.max`. Assim, uma mensagem que sempre falha não gasta as entregas das outras.
+4. No fim do intervalo, o bloco sonda a dependência que falhou, sem usar mensagem. Se a sonda falha, o intervalo dobra e a espera recomeça. Se passa, o bloco volta a ler, com `max` igual a 1 no tópico em que a falha ocorreu, até confirmar uma mensagem desse tópico, e só então retoma `leitura.max`. Os outros tópicos seguem com `leitura.max`. Assim, uma mensagem que sempre falha não gasta as entregas das outras, enquanto o processo não reinicia.
 
 | Dependência que falhou | Sonda |
 | :---- | :---- |
@@ -393,9 +393,20 @@ Pausa. Vale igual para `ingestao`, `distribuidor` e `comunicacao`. Cada leitura 
 | o transporte, por conexão recusada, fim de prazo ou status 5xx | a própria leitura: uma leitura que falha não consome entrega, com a ressalva de `docs/CONTRATO-DO-TRANSPORTE.md`, seção 2.3 |
 | publicação sem assinante | não há o que sondar; o bloco volta a ler no fim do intervalo, e a mensagem serve de sonda |
 
-Limites da pausa, que cada README repete: a mensagem que estava em tratamento e as do mesmo lote perdem uma entrega na parada; daí até a próxima confirmação, só a mensagem lida arrisca a entrega; uma mensagem que sempre provoca falha temporária, com a dependência saudável, é reentregue até o limite de entregas e segura as outras durante cada intervalo; na publicação sem assinante, a mensagem usada como sonda chega ao limite de entregas se o assinante não aparecer.
+Limites da pausa, que cada README repete: a mensagem que estava em tratamento e as do mesmo lote perdem uma entrega na parada; daí até a próxima confirmação, só a mensagem lida arrisca a entrega, salvo reinício do bloco; uma mensagem que sempre provoca falha temporária, com a dependência saudável, é reentregue até o limite de entregas e segura as outras durante cada intervalo; na publicação sem assinante, a mensagem usada como sonda chega ao limite de entregas se o assinante não aparecer.
 
 A leitura unitária protege as outras mensagens contra uma mensagem ruim, com `max_entregas` de 2 ou mais. Várias ruins intercaladas com boas no mesmo tópico ainda podem levar boas para as mortas sem que elas sejam tratadas, porque cada confirmação devolve a leitura a `leitura.max`. Vale para os três blocos. `leitura.max` igual a 1 evita a perda em lote, ao preço de mais leituras.
+
+O reinício do bloco desfaz essa proteção, mesmo com uma só ruim, porque a marca da leitura unitária vive só em memória:
+
+- depois do reinício, a leitura volta a `leitura.max`, e as boas que vêm depois da ruim no lote perdem mais uma entrega. As que vêm antes dela são tratadas;
+- as boas vão para as mortas quando todas as `max_entregas` leituras delas são em lote com a ruim. Isso pede um reinício em cada uma das primeiras `max_entregas` menos 1 pausas: um com 2, quatro seguidos com 5, o padrão. Se uma dessas pausas passa sem reinício, nenhuma boa se perde;
+- queda durante o tratamento da ruim, antes da rejeição, também gasta uma entrega do lote e entra na conta. Dois reinícios na mesma pausa contam como um;
+- com uma ruim no lote e a dependência de pé, a perda chega a no máximo `leitura.max` menos 1 boas.
+
+Com a dependência fora do ar, a perda não precisa de mensagem ruim e leva o lote inteiro. Cada leitura depois de um reinício falha na primeira mensagem e gasta uma entrega de todas. Com os mesmos reinícios, um em cada uma das primeiras `max_entregas` menos 1 pausas, e a dependência ainda fora na leitura seguinte ao último, as até `leitura.max` mensagens do lote vão para as mortas sem terem sido tratadas. Vale também para o destino sem assinante, com `recusar`. Isso pesa mais na `ingestao`, que sobe e desce com o produto. Sem reinício e com `max_entregas` de 2 ou mais, nenhuma se perde na `ingestao` enquanto a sonda falha.
+
+O código fica assim nesta versão: guardar a marca pediria estado em disco em blocos que hoje não têm nenhum. Com a dependência de pé, `leitura.max` igual a 1 evita a perda das boas, e 2 só a reduz. Com a dependência fora, 1 também só a reduz: cada reinício gasta a entrega de uma mensagem, e não a do lote, mas a primeira da fila ainda pode chegar ao limite. `max_entregas` maior exige mais reinícios. A boa que foi para as mortas espera o reenvio. Os três blocos deram o mesmo resultado sobre o `transporte-local`, com uma ruim no lote e com a dependência fora: o produto na `ingestao`, e o assinante da saída nos outros dois; sobre a `ponte-de-transporte` e com várias ruins no lote, o reinício não foi testado.
 
 Contadores comuns aos três, em `/saude`. Todos contam o que este processo fez; o desvio que o transporte faz sozinho, pelo limite de entregas, o bloco não vê, e quem o mostra é o `/saude` do transporte.
 
