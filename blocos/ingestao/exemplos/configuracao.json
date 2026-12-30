@@ -1,0 +1,22 @@
+{
+  "assinatura": "produto-exemplo",
+  "transporte": { "url": "http://127.0.0.1:8090", "max_entregas": 5, "visibilidade_segundos": 30 },
+  "entradas": [
+    {
+      "topico": "pedidos.canal-a",
+      "tipo": "exemplo.analise.solicitada.v1",
+      "assunto": "$.pedido.id",
+      "mapa": {
+        "identificador": "$.pedido.id",
+        "valor_centavos": "$.pedido.valor",
+        "canal_origem": { "$constante": "canal-a" },
+        "contato": {
+          "email": { "$caminho": "$.cliente.email", "$padrao": null },
+          "telefone": { "$caminho": "$.cliente.celular", "$padrao": null }
+        }
+      }
+    }
+  ],
+  "destino": { "url": "http://127.0.0.1:8200/v1/eventos" },
+  "saida": { "topico": "analises.decididas", "tipo": "exemplo.analise.decidida.v1", "sem_assinante": "recusar" }
+}

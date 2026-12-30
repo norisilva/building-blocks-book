@@ -1,0 +1,89 @@
+{
+  "esquema": "bloco/1",
+  "nome": "ingestao",
+  "titulo": "Ingestão",
+  "versao": "1.0.0",
+  "estado": "estavel",
+  "proposito": "Roda ao lado do produto, lê N tópicos, entrega ao produto um evento canônico e rastreável e publica a resposta dele.",
+  "forma": "componente-acoplado-em-tempo-de-execucao",
+  "time_responsavel": {
+    "nome": "Time de exemplo",
+    "contato": "time-exemplo@example.com"
+  },
+  "palavras_chave": [
+    "consumir tópicos",
+    "ler mensagens",
+    "tópico",
+    "tópicos",
+    "mensagem",
+    "mensagens",
+    "converter",
+    "conversão",
+    "formato",
+    "domínio",
+    "enriquecer",
+    "enriquecimento",
+    "controle interno",
+    "monitoramento",
+    "rastreabilidade",
+    "correlação",
+    "evento canônico",
+    "entrada"
+  ],
+  "quando_usar": "Quando o produto recebe mensagens de vários tópicos, em formatos diferentes, e não deve conhecer o transporte nem a reentrega.",
+  "quando_nao_usar": "Quando há uma só origem, já no formato do domínio, ou quando a ordem das mensagens importa.",
+  "contratos": [
+    {
+      "nome": "eventos",
+      "tipo": "asyncapi",
+      "caminho": "contrato/asyncapi.json"
+    },
+    {
+      "nome": "destino",
+      "tipo": "openapi",
+      "caminho": "contrato/destino.openapi.json"
+    },
+    {
+      "nome": "configuracao",
+      "tipo": "json-schema",
+      "caminho": "contrato/configuracao.schema.json"
+    }
+  ],
+  "configuracao": {
+    "esquema": "contrato/configuracao.schema.json",
+    "variaveis_de_ambiente": [
+      "INGESTAO_CONFIG",
+      "INGESTAO_PORTA",
+      "INGESTAO_HOST",
+      "TRANSPORTE_URL"
+    ]
+  },
+  "como_rodar": "python -m ingestao --config exemplos/configuracao.json",
+  "saude": "/saude",
+  "usa": [
+    "idempotencia"
+  ],
+  "como_falha": {
+    "modos": [
+      "processo fora do ar",
+      "produto fora do ar ou lento",
+      "transporte fora do ar",
+      "idempotencia indisponível",
+      "tópico de saída sem assinante",
+      "mapa errado que converte"
+    ],
+    "isolamento": "Roda uma por produto. Na falha de uma dependência, para de ler, e as mensagens esperam no transporte. Um mapa errado que converte não tem isolamento automático.",
+    "consumidor_faz": "Trata id repetido, responde 422 ao que nunca vai aceitar, testa o mapa antes de trocar a configuração e reenvia as mensagens mortas depois da correção."
+  },
+  "portabilidade": {
+    "modo_local_depende_de_provedor": false,
+    "excecao": {
+      "provedor": "AWS: filas do SQS, assinatura de tópicos do SNS e política do IAM",
+      "motivo": "Fila gerenciada com reentrega e mensagens mortas é serviço que quase nenhum time opera por conta própria.",
+      "custo_de_saida": "Um adaptador novo para as operações do contrato do transporte e um módulo novo. Não há dado a migrar além de esvaziar as filas."
+    }
+  },
+  "infraestrutura": {
+    "terraform": "terraform"
+  }
+}
