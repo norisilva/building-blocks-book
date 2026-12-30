@@ -1,0 +1,345 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Catálogo de building blocks",
+    "version": "1.0.0",
+    "description": "Leitura dos descritores dos blocos. Só consulta: método diferente de GET recebe 405, com Allow: GET. Pedido que não pode ser lido recebe 400, 414 ou outro status 4xx ou 5xx. Os dois casos saem em application/problem+json, no esquema Problema."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8100"
+    }
+  ],
+  "paths": {
+    "/v1/blocos": {
+      "get": {
+        "operationId": "buscarBlocos",
+        "summary": "Lista os blocos, com busca por texto e filtro por forma.",
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Termos separados por espaço; sem diferenciar maiúscula nem acento."
+          },
+          {
+            "name": "forma",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "servico-de-rede",
+                "capacidade-orientada-a-eventos",
+                "componente-acoplado-em-tempo-de-execucao"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista, possivelmente vazia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "blocos"
+                  ],
+                  "properties": {
+                    "blocos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Resumo"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Forma fora da lista.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/FalhaInterna"
+          }
+        }
+      }
+    },
+    "/v1/blocos/{nome}": {
+      "parameters": [
+        {
+          "name": "nome",
+          "in": "path",
+          "required": true,
+          "description": "Nome do bloco.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "descreverBloco",
+        "summary": "Devolve o descritor inteiro.",
+        "responses": {
+          "200": {
+            "description": "O descritor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "bloco.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bloco inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/FalhaInterna"
+          }
+        }
+      }
+    },
+    "/v1/blocos/{nome}/contratos/{contrato}": {
+      "parameters": [
+        {
+          "name": "nome",
+          "in": "path",
+          "required": true,
+          "description": "Nome do bloco.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*$"
+          }
+        },
+        {
+          "name": "contrato",
+          "in": "path",
+          "required": true,
+          "description": "Nome do contrato, como está em contratos[].nome no descritor.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "obterContrato",
+        "summary": "Devolve o arquivo do contrato com aquele nome.",
+        "responses": {
+          "200": {
+            "description": "O contrato, como está no arquivo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bloco inexistente, contrato não declarado, ou arquivo ausente ou que não é um objeto JSON válido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/FalhaInterna"
+          }
+        }
+      }
+    },
+    "/saude": {
+      "get": {
+        "operationId": "consultarSaude",
+        "summary": "Saúde do processo.",
+        "responses": {
+          "200": {
+            "description": "ok ou degradado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "indisponivel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/FalhaInterna"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "FalhaInterna": {
+        "description": "Falha interna. O corpo não expõe o detalhe.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problema"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Resumo": {
+        "type": "object",
+        "required": [
+          "nome",
+          "titulo",
+          "versao",
+          "estado",
+          "forma",
+          "proposito"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "forma": {
+            "enum": [
+              "servico-de-rede",
+              "capacidade-orientada-a-eventos",
+              "componente-acoplado-em-tempo-de-execucao"
+            ]
+          },
+          "proposito": {
+            "type": "string"
+          }
+        }
+      },
+      "Problema": {
+        "type": "object",
+        "description": "Erro no formato da RFC 9457.",
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "urn:bloco:catalogo:erro:<codigo>"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Não repete o conteúdo recebido."
+          }
+        }
+      },
+      "Saude": {
+        "type": "object",
+        "required": [
+          "bloco",
+          "versao",
+          "estado",
+          "pronto"
+        ],
+        "properties": {
+          "bloco": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "ok",
+              "degradado",
+              "indisponivel"
+            ]
+          },
+          "dependencias": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                "ok",
+                "indisponivel"
+              ]
+            }
+          },
+          "contadores": {
+            "type": "object",
+            "properties": {
+              "consultas": {
+                "type": "integer"
+              }
+            }
+          },
+          "recusados": {
+            "type": "array",
+            "description": "Descritores que não foram carregados.",
+            "items": {
+              "type": "object",
+              "required": [
+                "arquivo",
+                "motivo"
+              ],
+              "properties": {
+                "arquivo": {
+                  "type": "string"
+                },
+                "motivo": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "pronto": {
+            "type": "boolean",
+            "description": "Verdadeiro depois que os descritores foram lidos, mesmo que nenhum seja válido."
+          }
+        }
+      }
+    }
+  }
+}

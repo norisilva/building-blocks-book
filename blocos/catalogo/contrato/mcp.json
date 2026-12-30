@@ -1,0 +1,143 @@
+{
+  "protocolo": "Model Context Protocol",
+  "revisao": "2026-07-28",
+  "revisao_legada_aceita": "2025-11-25",
+  "transporte": "stdio",
+  "comando": "python -m catalogo mcp",
+  "capacidades": {
+    "tools": {}
+  },
+  "instrucoes": "Catálogo de building blocks prontos e governados. Antes de escrever código que consome tópicos, converte formatos, evita processamento duplicado, distribui eventos ou monta comunicações, use buscar_blocos. Se existir um bloco, configure-o em vez de reescrevê-lo: leia como_falha em descrever_bloco e o contrato em obter_contrato.",
+  "tools": [
+    {
+      "name": "buscar_blocos",
+      "title": "Buscar blocos",
+      "description": "Lista os building blocks do catálogo. Use antes de escrever uma capacidade transversal do zero. Sem argumentos, lista todos.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string",
+            "description": "O que se procura, em palavras: por exemplo, 'evitar duplicidade' ou 'enviar para vários tópicos'."
+          },
+          "forma": {
+            "enum": [
+              "servico-de-rede",
+              "capacidade-orientada-a-eventos",
+              "componente-acoplado-em-tempo-de-execucao"
+            ],
+            "description": "Filtra pela forma de execução."
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "blocos"
+        ],
+        "properties": {
+          "blocos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "nome",
+                "titulo",
+                "versao",
+                "estado",
+                "forma",
+                "proposito"
+              ],
+              "properties": {
+                "nome": {
+                  "type": "string"
+                },
+                "titulo": {
+                  "type": "string"
+                },
+                "versao": {
+                  "type": "string"
+                },
+                "estado": {
+                  "type": "string"
+                },
+                "forma": {
+                  "enum": [
+                    "servico-de-rede",
+                    "capacidade-orientada-a-eventos",
+                    "componente-acoplado-em-tempo-de-execucao"
+                  ]
+                },
+                "proposito": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "descrever_bloco",
+      "title": "Descrever bloco",
+      "description": "Devolve o descritor completo de um bloco: propósito, versão, time responsável, contratos, configuração, como falha e custo de saída.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "nome": {
+            "type": "string",
+            "description": "Nome do bloco, como devolvido por buscar_blocos."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "O descritor, no formato de bloco.schema.json."
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "obter_contrato",
+      "title": "Obter contrato",
+      "description": "Devolve o conteúdo de um arquivo de contrato de um bloco, pelo nome que o contrato tem no descritor: OpenAPI, AsyncAPI, esquema da configuração ou ferramentas MCP.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "nome",
+          "contrato"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "nome": {
+            "type": "string",
+            "description": "Nome do bloco, como devolvido por buscar_blocos."
+          },
+          "contrato": {
+            "type": "string",
+            "description": "Nome do contrato, como está em contratos[].nome no descritor."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "O conteúdo do arquivo do contrato, como está."
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true
+      }
+    }
+  ]
+}
