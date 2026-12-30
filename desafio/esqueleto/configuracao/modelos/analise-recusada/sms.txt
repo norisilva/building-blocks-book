@@ -1,0 +1,1 @@
+Pedido {{$.identificador}}: a análise terminou e não foi aprovada. Motivo: {{$.motivo}}.

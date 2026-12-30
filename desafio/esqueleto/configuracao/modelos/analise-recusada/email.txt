@@ -1,0 +1,6 @@
+Assunto: Resultado do pedido {{$.identificador}}
+
+Olá.
+
+A análise do pedido {{$.identificador}} terminou e ele não foi aprovado.
+Motivo: {{$.motivo}}.

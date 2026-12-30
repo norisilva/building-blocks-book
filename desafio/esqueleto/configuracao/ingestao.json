@@ -1,0 +1,53 @@
+{
+  "assinatura": "produto-analise",
+  "transporte": { "url": "http://127.0.0.1:8090", "max_entregas": 5, "visibilidade_segundos": 30 },
+  "entradas": [
+    {
+      "topico": "pedidos.canal-a",
+      "tipo": "exemplo.analise.solicitada.v1",
+      "assunto": "$.pedido.id",
+      "mapa": {
+        "identificador": "$.pedido.id",
+        "valor_centavos": "$.pedido.valor",
+        "canal_origem": { "$constante": "canal-a" },
+        "contato": {
+          "email": { "$caminho": "$.cliente.email", "$padrao": null },
+          "telefone": { "$caminho": "$.cliente.celular", "$padrao": null }
+        }
+      }
+    },
+    {
+      "topico": "pedidos.canal-b",
+      "tipo": "exemplo.analise.solicitada.v1",
+      "assunto": "$.numero",
+      "mapa": {
+        "identificador": "$.numero",
+        "valor_centavos": "$.total_centavos",
+        "canal_origem": { "$constante": "canal-b" },
+        "contato": {
+          "email": { "$caminho": "$.email", "$padrao": null },
+          "telefone": { "$caminho": "$.fone", "$padrao": null }
+        }
+      }
+    },
+    {
+      "topico": "pedidos.canal-c",
+      "tipo": "exemplo.analise.solicitada.v1",
+      "assunto": "$.solicitacao.codigo",
+      "mapa": {
+        "identificador": "$.solicitacao.codigo",
+        "valor_centavos": "$.solicitacao.resumo.montante",
+        "canal_origem": { "$constante": "canal-c" },
+        "contato": {
+          "email": { "$caminho": "$.solicitante.meios.correio-eletronico", "$padrao": null },
+          "telefone": { "$caminho": "$.solicitante.meios.telefone", "$padrao": null }
+        }
+      }
+    }
+  ],
+  "destino": { "url": "http://127.0.0.1:8200/v1/eventos", "saude_url": "http://127.0.0.1:8200/saude", "tempo_limite_segundos": 5 },
+  "saida": { "topico": "analises.decididas", "tipo": "exemplo.analise.decidida.v1", "sem_assinante": "recusar" },
+  "idempotencia": { "url": "http://127.0.0.1:8120", "reserva_segundos": 60, "validade_segundos": 86400, "tempo_limite_segundos": 2, "se_indisponivel": "recusar" },
+  "leitura": { "max": 10, "espera_segundos": 1 },
+  "pausa": { "inicial_segundos": 2, "maxima_segundos": 60 }
+}
