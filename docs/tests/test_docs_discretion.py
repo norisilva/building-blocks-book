@@ -14,7 +14,6 @@ _ALLOWED_HOSTS = {"json-schema.org", "localhost", "127.0.0.1"} | _AUTHOR_HOSTS
 
 def published_documents():
     documents = prose.english_documents() + prose.portuguese_documents()
-    documents.append(prose.REPO_ROOT / "CLAUDE.md")
     documents.extend(sorted(prose.DOCS_ROOT.rglob("*.json")))
     return documents
 

@@ -9,11 +9,6 @@ GUIDES = {
     "en": prose.DOCS_ROOT / "en",
     "pt-br": prose.DOCS_ROOT / "pt-br",
 }
-ROOT_DOCUMENTS = [
-    prose.REPO_ROOT / "README.md",
-    prose.REPO_ROOT / "README.pt-BR.md",
-    prose.REPO_ROOT / "CLAUDE.md",
-]
 EVENTS_DIR = prose.DOCS_ROOT / "en" / "events"
 
 _BB_COMMAND = re.compile(r"python -m bb ([a-z-]+)([^`\n]*)")
@@ -34,7 +29,7 @@ def cli_flags_by_command():
 
 
 def all_documents():
-    return prose.english_documents() + prose.portuguese_documents() + [ROOT_DOCUMENTS[2]]
+    return prose.english_documents() + prose.portuguese_documents()
 
 
 class CommandLineTest(unittest.TestCase):

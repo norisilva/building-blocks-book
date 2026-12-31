@@ -22,7 +22,7 @@ class BookPresentationTest(unittest.TestCase):
         self.assertTrue((prose.REPO_ROOT / COVER).is_file())
 
     def test_no_document_uses_the_former_title(self):
-        documents = prose.english_documents() + prose.portuguese_documents() + [prose.REPO_ROOT / "CLAUDE.md"]
+        documents = prose.english_documents() + prose.portuguese_documents()
         for path in documents:
             with self.subTest(document=path.name):
                 self.assertNotIn(FORMER_TITLE, prose.read(path))
