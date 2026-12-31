@@ -1,0 +1,56 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "b-0001",
+    "source": "urn:system:channel-b",
+    "type": "example.channel-b.order.received.v1",
+    "time": "2030-01-15T12:11:00Z",
+    "datacontenttype": "application/json",
+    "data": { "number": "order-b-001", "total_cents": 50001, "email": "person-b1@example.com", "phone": null }
+  },
+  {
+    "specversion": "1.0",
+    "id": "b-0002",
+    "source": "urn:system:channel-b",
+    "type": "example.channel-b.order.received.v1",
+    "time": "2030-01-15T12:12:00Z",
+    "datacontenttype": "application/json",
+    "data": { "number": "order-b-002", "total_cents": 100000, "email": null, "phone": "+0000000202" }
+  },
+  {
+    "specversion": "1.0",
+    "id": "b-0003",
+    "source": "urn:system:channel-b",
+    "type": "example.channel-b.order.received.v1",
+    "time": "2030-01-15T12:13:00Z",
+    "datacontenttype": "application/json",
+    "data": { "number": "order-b-003", "total_cents": 0, "email": "person-b3@example.com", "phone": "+0000000203" }
+  },
+  {
+    "specversion": "1.0",
+    "id": "b-0004",
+    "source": "urn:system:channel-b",
+    "type": "example.channel-b.order.received.v1",
+    "time": "2030-01-15T12:14:00Z",
+    "datacontenttype": "application/json",
+    "data": { "number": "order-b-004", "total_cents": 100001, "email": "person-b4@example.com", "phone": null }
+  },
+  {
+    "specversion": "1.0",
+    "id": "b-0005",
+    "source": "urn:system:channel-b",
+    "type": "example.channel-b.order.received.v1",
+    "time": "2030-01-15T12:15:00Z",
+    "datacontenttype": "application/json",
+    "data": { "number": "order-b-005", "total_cents": 30000, "email": "person-b5@example.com", "phone": "+0000000205" }
+  },
+  {
+    "specversion": "1.0",
+    "id": "b-0006",
+    "source": "urn:system:channel-b",
+    "type": "example.channel-b.order.received.v1",
+    "time": "2030-01-15T12:16:00Z",
+    "datacontenttype": "application/json",
+    "data": { "number": "order-b-006", "email": "person-b6@example.com", "phone": null }
+  }
+]

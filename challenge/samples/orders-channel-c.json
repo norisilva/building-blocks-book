@@ -1,0 +1,56 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "c-0001",
+    "source": "urn:system:channel-c",
+    "type": "example.channel-c.order.received.v1",
+    "time": "2030-01-15T12:21:00Z",
+    "datacontenttype": "application/json",
+    "data": { "request": { "code": "order-c-001", "summary": { "total": 50000 } }, "applicant": { "channels": { "email-address": "person-c1@example.com", "telephone": "+0000000301" } } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "c-0002",
+    "source": "urn:system:channel-c",
+    "type": "example.channel-c.order.received.v1",
+    "time": "2030-01-15T12:22:00Z",
+    "datacontenttype": "application/json",
+    "data": { "request": { "code": "order-c-002", "summary": { "total": 50001 } }, "applicant": { "channels": { "email-address": "person-c2@example.com" } } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "c-0003",
+    "source": "urn:system:channel-c",
+    "type": "example.channel-c.order.received.v1",
+    "time": "2030-01-15T12:23:00Z",
+    "datacontenttype": "application/json",
+    "data": { "request": { "code": "order-c-003", "summary": { "total": 100000 } }, "applicant": { "channels": { "telephone": "+0000000303" } } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "c-0004",
+    "source": "urn:system:channel-c",
+    "type": "example.channel-c.order.received.v1",
+    "time": "2030-01-15T12:24:00Z",
+    "datacontenttype": "application/json",
+    "data": { "request": { "code": "order-c-004", "summary": { "total": 100001 } }, "applicant": { "channels": { "email-address": "person-c4@example.com", "telephone": "+0000000304" } } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "c-0005",
+    "source": "urn:system:channel-c",
+    "type": "example.channel-c.order.received.v1",
+    "time": "2030-01-15T12:25:00Z",
+    "datacontenttype": "application/json",
+    "data": { "request": { "code": "order-c-005", "summary": { "total": 0 } }, "applicant": { "channels": { "email-address": "person-c5@example.com" } } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "c-0006",
+    "source": "urn:system:channel-c",
+    "type": "example.channel-c.order.received.v1",
+    "time": "2030-01-15T12:26:00Z",
+    "datacontenttype": "application/json",
+    "data": { "request": { "code": "order-c-006", "summary": { "total": 20000 } }, "applicant": { "channels": { "telephone": "+0000000306" } } }
+  }
+]

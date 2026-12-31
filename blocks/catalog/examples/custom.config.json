@@ -1,0 +1,23 @@
+{
+  "search": {
+    "strategy": "weighted_fields",
+    "min_term_length": 2,
+    "field_weights": {
+      "name": 5.0,
+      "keywords": 3.5,
+      "title": 2.0,
+      "purpose": 1.5,
+      "when_to_use": 1.0
+    },
+    "extra_stopwords": ["block", "bloco"]
+  },
+  "reload": {
+    "mode": "ttl",
+    "ttl_seconds": 30
+  },
+  "mcp": {
+    "cache_ttl_ms": 60000,
+    "cache_scope": "public",
+    "default_locale": "en"
+  }
+}

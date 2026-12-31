@@ -1,0 +1,88 @@
+{
+  "schema": "block/2",
+  "name": "communication",
+  "title": "Communication",
+  "version": "2.0.0",
+  "status": "stable",
+  "purpose": "Evaluates Specification rules over domain events, renders versioned templates with safe filters across user-defined channels, and publishes dispatch requests.",
+  "shape": "event-driven-capability",
+  "owner_team": { "name": "Platform Reference Team", "contact": "platform-reference@example.com" },
+  "keywords": [
+    "communication",
+    "notification",
+    "template",
+    "message",
+    "sms",
+    "whatsapp",
+    "email",
+    "push",
+    "channel",
+    "dispatch",
+    "queue"
+  ],
+  "when_to_use": "When domain events must trigger multi-channel notifications using versioned templates without coupling business code to messaging channels.",
+  "when_not_to_use": "When direct provider SDK delivery with credentials is required inside the same process.",
+  "contracts": [
+    { "name": "events", "type": "asyncapi", "path": "contracts/asyncapi.json" },
+    { "name": "config", "type": "json-schema", "path": "contracts/config.schema.json" },
+    { "name": "health", "type": "openapi", "path": "contracts/health.openapi.json" }
+  ],
+  "configuration": {
+    "schema": "contracts/config.schema.json",
+    "environment_variables": [
+      "COMMUNICATION_CONFIG",
+      "COMMUNICATION_HOST",
+      "COMMUNICATION_PORT",
+      "COMMUNICATION_TRANSPORT_BACKEND",
+      "TRANSPORT_URL",
+      "AWS_REGION",
+      "AWS_ENDPOINT_URL"
+    ]
+  },
+  "run_command": "python -m communication --config examples/minimal.config.json",
+  "health_endpoint": "/health",
+  "uses": [],
+  "optional_dependencies": ["boto3"],
+  "failure_modes": {
+    "modes": [
+      "missing template variable dead-letters message or skips channel per on_missing_variable",
+      "missing recipient silently skips that channel only",
+      "transport outage pauses polling and recovers one message at a time"
+    ],
+    "isolation": "Asynchronous event consumer. Outages delay user notifications without blocking product decisions.",
+    "consumer_action": "Version templates semantically and declare recipient paths and limits per channel."
+  },
+  "portability": {
+    "local_mode_depends_on_provider": false,
+    "exception": {
+      "provider": "AWS SQS subscription queue, DLQ, SNS subscription, and IAM policy in terraform/",
+      "reason": "Managed fan-out queue with DLQ isolates notification bursts and transient failures.",
+      "exit_cost": "Implement another EventTransportPort adapter and Terraform module. Templates live as portable text files."
+    }
+  },
+  "infrastructure": {
+    "terraform": "terraform"
+  },
+  "i18n": {
+    "pt-BR": {
+      "title": "Comunicação",
+      "purpose": "Avalia regras Specification sobre eventos de domínio, renderiza modelos versionados com filtros seguros em canais configuráveis e publica pedidos de envio.",
+      "keywords": [
+        "comunicação",
+        "comunicações",
+        "notificação",
+        "aviso",
+        "template",
+        "modelo de mensagem",
+        "sms",
+        "whatsapp",
+        "email",
+        "push",
+        "canal",
+        "fila"
+      ],
+      "when_to_use": "Quando eventos de domínio precisam disparar notificações multicanal com modelos versionados sem acoplar regra de negócio aos canais.",
+      "when_not_to_use": "Quando é necessário envio direto em provedor externo com credenciais no mesmo processo."
+    }
+  }
+}

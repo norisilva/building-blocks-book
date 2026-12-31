@@ -1,0 +1,5 @@
+Subject: Order {{$.order_id}} approved
+
+Hello.
+
+Analysis for order {{$.order_id}} finished and it was approved.

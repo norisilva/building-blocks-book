@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Catalog Block Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "roots": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1, "pattern": "^[^\\u0000]+$" }
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "strategy": { "enum": ["weighted_fields", "term_frequency"], "default": "weighted_fields" },
+        "min_term_length": { "type": "integer", "minimum": 1, "maximum": 10, "default": 3 },
+        "indexed_fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "enum": ["name", "title", "purpose", "keywords", "when_to_use", "when_not_to_use"] }
+        },
+        "field_weights": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "number", "minimum": 0, "maximum": 1000 },
+            "title": { "type": "number", "minimum": 0, "maximum": 1000 },
+            "purpose": { "type": "number", "minimum": 0, "maximum": 1000 },
+            "keywords": { "type": "number", "minimum": 0, "maximum": 1000 },
+            "when_to_use": { "type": "number", "minimum": 0, "maximum": 1000 },
+            "when_not_to_use": { "type": "number", "minimum": 0, "maximum": 1000 }
+          }
+        },
+        "extra_stopwords": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "reload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["startup", "ttl", "on_demand"], "default": "startup" },
+        "ttl_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 86400, "default": 60 }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cache_ttl_ms": { "type": "integer", "minimum": 0, "maximum": 86400000, "default": 300000 },
+        "cache_scope": { "enum": ["public", "private"], "default": "public" },
+        "default_locale": { "enum": ["en", "pt-BR"], "default": "en" }
+      }
+    },
+    "http": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string", "minLength": 1, "default": "127.0.0.1" },
+        "port": { "type": "integer", "minimum": 0, "maximum": 65535, "default": 8100 }
+      }
+    }
+  }
+}

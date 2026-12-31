@@ -1,0 +1,79 @@
+{
+  "schema": "block/2",
+  "name": "idempotency",
+  "title": "Idempotency",
+  "version": "2.0.0",
+  "status": "stable",
+  "purpose": "Tracks processed keys so message redeliveries do not trigger duplicate side effects.",
+  "shape": "network-service",
+  "owner_team": { "name": "Platform Reference Team", "contact": "platform-reference@example.com" },
+  "keywords": [
+    "idempotency",
+    "deduplication",
+    "duplicate",
+    "redelivery",
+    "lease",
+    "key",
+    "exactly-once"
+  ],
+  "when_to_use": "When at-least-once delivery can replay the same message and side effects must execute once.",
+  "when_not_to_use": "When the downstream operation is already naturally idempotent.",
+  "contracts": [
+    { "name": "api", "type": "openapi", "path": "contracts/openapi.json" },
+    { "name": "config", "type": "json-schema", "path": "contracts/config.schema.json" }
+  ],
+  "configuration": {
+    "schema": "contracts/config.schema.json",
+    "environment_variables": [
+      "IDEMPOTENCY_CONFIG",
+      "IDEMPOTENCY_HOST",
+      "IDEMPOTENCY_PORT",
+      "IDEMPOTENCY_DATA",
+      "IDEMPOTENCY_STORAGE_BACKEND",
+      "IDEMPOTENCY_DYNAMODB_TABLE",
+      "AWS_REGION",
+      "AWS_ENDPOINT_URL"
+    ]
+  },
+  "optional_dependencies": ["boto3"],
+  "run_command": "python -m idempotency",
+  "health_endpoint": "/health",
+  "uses": [],
+  "failure_modes": {
+    "modes": [
+      "process unavailable",
+      "storage backend unavailable",
+      "consumer crash after side effect before completion"
+    ],
+    "isolation": "Calls no other blocks. Failures affect only callers checking keys.",
+    "consumer_action": "Choose fail-closed or fail-open policy in caller configuration."
+  },
+  "portability": {
+    "local_mode_depends_on_provider": false,
+    "exception": {
+      "provider": "AWS DynamoDB table and IAM policy in terraform/",
+      "reason": "Native TTL and conditional writes avoid manual cleanup jobs and database administration.",
+      "exit_cost": "Implement a new KeyRepository adapter behind four operations. Keys expire naturally without data migration."
+    }
+  },
+  "infrastructure": {
+    "terraform": "terraform"
+  },
+  "i18n": {
+    "pt-BR": {
+      "title": "Idempotência",
+      "purpose": "Controla chaves já processadas para que reentregas não gerem efeitos duplicados.",
+      "keywords": [
+        "idempotência",
+        "duplicidade",
+        "duplicado",
+        "reentrega",
+        "chave",
+        "deduplicar",
+        "exatamente uma vez"
+      ],
+      "when_to_use": "Quando a mesma mensagem pode chegar mais de uma vez e o efeito não pode se repetir.",
+      "when_not_to_use": "Quando a operação de destino já é naturalmente idempotente."
+    }
+  }
+}

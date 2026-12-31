@@ -1,0 +1,367 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Communication health API",
+    "version": "2.0.0",
+    "description": "Operational probe of the communication worker. GET /health is the only route; every error is an RFC 9457 problem."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Worker state, dependencies, loaded templates and counters.",
+        "responses": {
+          "200": {
+            "description": "Worker is able to work. status is ok, or degraded while it pauses or recovers one message at a time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Worker never became ready or the transport is unavailable. status is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postHealthNotAllowed",
+        "summary": "Method not supported.",
+        "responses": {
+          "405": {
+            "description": "Only GET is supported.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Methods supported by the route.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putHealthNotAllowed",
+        "summary": "Method not supported.",
+        "responses": {
+          "405": {
+            "description": "Only GET is supported.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Methods supported by the route.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteHealthNotAllowed",
+        "summary": "Method not supported.",
+        "responses": {
+          "405": {
+            "description": "Only GET is supported.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Methods supported by the route.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchHealthNotAllowed",
+        "summary": "Method not supported.",
+        "responses": {
+          "405": {
+            "description": "Only GET is supported.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Methods supported by the route.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headHealthNotAllowed",
+        "summary": "Method not supported.",
+        "responses": {
+          "405": {
+            "description": "Only GET is supported.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Methods supported by the route.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsHealthNotAllowed",
+        "summary": "Method not supported.",
+        "responses": {
+          "405": {
+            "description": "Only GET is supported.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "description": "Methods supported by the route.",
+                "schema": {
+                  "type": "string",
+                  "const": "GET"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "Problem": {
+        "description": "Any other failure: unknown route (404), malformed request (400), unsupported method (405).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "block",
+          "version",
+          "status",
+          "ready",
+          "phase",
+          "dependencies",
+          "templates",
+          "counters"
+        ],
+        "properties": {
+          "block": {
+            "type": "string",
+            "const": "communication"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "unavailable"
+            ]
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "True after the first successful subscription to the source topic."
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "ready",
+              "paused",
+              "recovering_single"
+            ]
+          },
+          "dependencies": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transport"
+            ],
+            "properties": {
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "unavailable"
+                ]
+              }
+            }
+          },
+          "templates": {
+            "type": "object",
+            "description": "Loaded template name mapped to its version.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "counters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "read",
+              "acked",
+              "published",
+              "no_rule",
+              "no_recipient",
+              "nacked",
+              "dead_lettered",
+              "no_subscriber"
+            ],
+            "properties": {
+              "read": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "acked": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "published": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "no_rule": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "no_recipient": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nacked": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "dead_lettered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "no_subscriber": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^urn:block:communication:error:[a-z0-9-]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,847 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Idempotency Building Block API",
+    "version": "2.0.0",
+    "description": "Tracks idempotency keys across leases and completed retentions. Every error is an RFC 9457 problem document (application/problem+json) whose type is urn:block:idempotency:error:<code>, and each code maps to exactly one HTTP status. A method that a path does not accept is declared with its 405 method-not-allowed response and an Allow header listing the accepted methods. An unknown path is answered with 404 not-found. Requests rejected by the HTTP parser before routing (400 bad-request, 408 request-timeout, 414 uri-too-long, 431 request-header-fields-too-large, 505 http-version-not-supported) use the same problem format and close the connection. Requests must carry a valid Content-Length when they have a body; Transfer-Encoding is not accepted. A repeated Content-Length header is refused with 400 malformed-body. Content-Type is not inspected: a body is always read as UTF-8 JSON."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Health and readiness probe",
+        "responses": {
+          "200": {
+            "description": "Storage reachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "Storage unavailable; same body with status unavailable, ready false and dependencies.storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putHealthNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postHealthNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteHealthNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchHealthNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsHealthNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headHealthNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowedWithoutBody"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "trace": {
+        "operationId": "traceHealthNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      }
+    },
+    "/v1/keys/{key}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Key"
+        }
+      ],
+      "put": {
+        "operationId": "reserveKey",
+        "summary": "Reserve an idempotency key lease",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Key already completed; the side effect must not run again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyRecord"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Lease created; the owner token is returned only here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "description": "Another caller holds the lease (key-in-progress)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds until the current lease expires, at least 1.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "description": "Body is not an object or has unknown fields (invalid-body), or a duration is out of bounds (invalid-ttl)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getKey",
+        "summary": "Inspect key state",
+        "responses": {
+          "200": {
+            "description": "Key record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/KeyNotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "releaseKey",
+        "summary": "Release an in-progress lease",
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "query",
+            "required": true,
+            "description": "Owner token returned by the reservation.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Released, or there was no such key to release"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "description": "Lease belongs to another owner (owner-mismatch) or the key is completed (already-completed)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "description": "Owner query parameter is missing or empty (missing-owner)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postKeyNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchKeyNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsKeyNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headKeyNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowedWithoutBody"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "trace": {
+        "operationId": "traceKeyNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      }
+    },
+    "/v1/keys/{key}/completion": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Key"
+        }
+      ],
+      "post": {
+        "operationId": "completeKey",
+        "summary": "Mark an in-progress lease as completed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Completion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Completed, or already completed by the same owner"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/KeyNotFound"
+          },
+          "409": {
+            "description": "Lease belongs to another owner (owner-mismatch)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "description": "Body has fields other than owner (invalid-body) or owner is empty (missing-owner)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getCompletionNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putCompletionNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCompletionNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchCompletionNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsCompletionNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headCompletionNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowedWithoutBody"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      },
+      "trace": {
+        "operationId": "traceCompletionNotAllowed",
+        "summary": "Not supported: the path does not accept this method",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Key": {
+        "name": "key",
+        "in": "path",
+        "required": true,
+        "description": "Idempotency key, percent-encoded. Must satisfy the configured key_policy (pattern and max_length).",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Key violates the key policy (invalid-key), or Content-Length is missing or invalid, the body is truncated or is not UTF-8 JSON (malformed-body)",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "Body exceeds server.max_body_bytes, counted in bytes (payload-too-large)",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "KeyNotFound": {
+        "description": "Key does not exist or has expired (not-found)",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "StorageUnavailable": {
+        "description": "Key storage is unavailable (storage-unavailable); the cause is in the block log, never in the response",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected defect in the block (internal-error); the cause is in the block log, never in the response",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "The path exists and does not accept the method (method-not-allowed)",
+        "headers": {
+          "Allow": {
+            "description": "Methods the path accepts",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "MethodNotAllowedWithoutBody": {
+        "description": "HEAD is not accepted by any path; the answer carries Allow and no body",
+        "headers": {
+          "Allow": {
+            "description": "Methods the path accepts",
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem document.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^urn:block:idempotency:error:[a-z0-9-]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          },
+          "key_status": {
+            "type": "string",
+            "enum": [
+              "in_progress"
+            ],
+            "description": "Extension member, only on key-in-progress."
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Extension member, only on key-in-progress: RFC 3339 UTC instant when the current lease expires."
+          }
+        },
+        "additionalProperties": false
+      },
+      "KeyRecord": {
+        "type": "object",
+        "required": [
+          "status",
+          "expires_at"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "RFC 3339 UTC instant, rounded up to the second."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Reservation": {
+        "type": "object",
+        "required": [
+          "status",
+          "expires_at",
+          "owner"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress"
+            ]
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque token required to complete or release the lease."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReservationRequest": {
+        "type": "object",
+        "description": "Optional. Omitted durations use the configured defaults; bounds come from the ttl configuration.",
+        "properties": {
+          "lease_seconds": {
+            "type": "number"
+          },
+          "retention_seconds": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Completion": {
+        "type": "object",
+        "required": [
+          "owner"
+        ],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "block",
+          "version",
+          "status",
+          "ready",
+          "dependencies",
+          "counters"
+        ],
+        "properties": {
+          "block": {
+            "type": "string",
+            "enum": [
+              "idempotency"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "True only when every dependency answered; false whenever status is unavailable"
+          },
+          "dependencies": {
+            "type": "object",
+            "required": [
+              "storage"
+            ],
+            "properties": {
+              "storage": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "unavailable"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "counters": {
+            "type": "object",
+            "required": [
+              "reservations",
+              "duplicates",
+              "completions",
+              "releases"
+            ],
+            "properties": {
+              "reservations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "duplicates": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "releases": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

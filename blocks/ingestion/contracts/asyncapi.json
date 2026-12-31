@@ -1,0 +1,215 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "Ingestion Building Block Events",
+    "version": "2.0.0",
+    "description": "Events the ingestion block reads from its input topics and the derived event it publishes. All messages use the CloudEvents 1.0 JSON format. Delivery is at-least-once in both directions; ids are deterministic so consumers can deduplicate. The canonical event handed to the product over HTTP is described in destination.openapi.json."
+  },
+  "defaultContentType": "application/cloudevents+json",
+  "channels": {
+    "inputTopics": {
+      "address": "{topic}",
+      "description": "One channel per entry of `inputs` in the configuration.",
+      "parameters": {
+        "topic": {
+          "description": "Value of `inputs[].topic`."
+        }
+      },
+      "messages": {
+        "sourceEvent": {
+          "$ref": "#/components/messages/SourceEvent"
+        }
+      }
+    },
+    "outputTopic": {
+      "address": "{outputTopic}",
+      "description": "Topic that receives the product decision. Nothing is published when the product answers 204.",
+      "parameters": {
+        "outputTopic": {
+          "description": "Value of `output.topic`."
+        }
+      },
+      "messages": {
+        "outputEvent": {
+          "$ref": "#/components/messages/OutputEvent"
+        }
+      }
+    }
+  },
+  "operations": {
+    "receiveSourceEvent": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/inputTopics"
+      },
+      "summary": "Reads, filters, maps and delivers a source event to the product.",
+      "messages": [
+        {
+          "$ref": "#/channels/inputTopics/messages/sourceEvent"
+        }
+      ]
+    },
+    "publishOutputEvent": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/outputTopic"
+      },
+      "summary": "Publishes the product answer as a derived event.",
+      "messages": [
+        {
+          "$ref": "#/channels/outputTopic/messages/outputEvent"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "SourceEvent": {
+        "name": "SourceEvent",
+        "title": "Source event",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "$ref": "#/components/schemas/SourceEvent"
+        }
+      },
+      "OutputEvent": {
+        "name": "OutputEvent",
+        "title": "Derived output event",
+        "contentType": "application/cloudevents+json",
+        "payload": {
+          "$ref": "#/components/schemas/OutputEvent"
+        }
+      }
+    },
+    "schemas": {
+      "SourceEvent": {
+        "type": "object",
+        "description": "Minimum the block needs from a source event. A message that does not meet it is rejected permanently (dead letter). Other CloudEvents attributes and extensions are allowed; `correlationid`, `traceparent` and `subject` are reused when valid.",
+        "required": [
+          "id",
+          "source",
+          "type",
+          "data"
+        ],
+        "properties": {
+          "specversion": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subject": {
+            "type": "string"
+          },
+          "correlationid": {
+            "type": "string"
+          },
+          "traceparent": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "description": "Source payload read by the `$.` paths of the mapping."
+          }
+        },
+        "additionalProperties": true
+      },
+      "OutputEvent": {
+        "type": "object",
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type",
+          "time",
+          "datacontenttype",
+          "correlationid",
+          "traceparent",
+          "sourcetopic",
+          "sourceid",
+          "data"
+        ],
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "Deterministic UUID version 5: the same source event always yields the same id, so consumers can deduplicate redeliveries."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^urn:block:ingestion:[a-z0-9][a-z0-9._-]*$",
+            "description": "urn:block:ingestion:<subscription>."
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Configured event type."
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+            "description": "RFC 3339 UTC instant with second precision."
+          },
+          "datacontenttype": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Present when the input configures `subject` (transformed value of the mapping field that reads the same path, else the source value) or the source event carries a subject."
+          },
+          "correlationid": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. Copied from the source event; derived deterministically from source and id when absent."
+          },
+          "traceparent": {
+            "type": "string",
+            "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+            "description": "Extension. W3C Trace Context: the trace id of the source event is continued with a new span id."
+          },
+          "sourcetopic": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. Input topic the source event was read from."
+          },
+          "sourceid": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. `id` of the source event."
+          },
+          "dedupverified": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "Extension. Present, and false, only when the idempotency block was unavailable and the policy is fail_open: the event may be a duplicate."
+          },
+          "data": {
+            "type": "object",
+            "description": "JSON object answered by the product with status 200, unchanged."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

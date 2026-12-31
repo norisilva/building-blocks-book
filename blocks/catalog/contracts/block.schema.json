@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Building Block Descriptor v2 (block.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "name",
+    "title",
+    "version",
+    "status",
+    "purpose",
+    "shape",
+    "owner_team",
+    "contracts",
+    "run_command",
+    "health_endpoint",
+    "uses",
+    "failure_modes",
+    "portability",
+    "infrastructure",
+    "i18n"
+  ],
+  "properties": {
+    "schema": { "const": "block/2" },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9]*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "status": { "enum": ["experimental", "stable", "deprecated"] },
+    "purpose": { "type": "string", "minLength": 1 },
+    "shape": {
+      "enum": [
+        "network-service",
+        "event-driven-capability",
+        "runtime-coupled-component"
+      ]
+    },
+    "owner_team": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "contact"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "contact": { "type": "string", "minLength": 1 }
+      }
+    },
+    "keywords": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "when_to_use": { "type": "string", "minLength": 1 },
+    "when_not_to_use": { "type": "string", "minLength": 1 },
+    "contracts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type", "path"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "type": { "enum": ["openapi", "asyncapi", "json-schema", "mcp"] },
+          "path": {
+            "description": "Path relative to the block directory, forward slashes, no segment starting with a dot.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$"
+          }
+        }
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": { "type": ["string", "null"], "minLength": 1 },
+        "environment_variables": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+        }
+      }
+    },
+    "optional_dependencies": {
+      "description": "Root module names of third-party packages that outbound adapters may import lazily.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+    },
+    "run_command": { "type": "string", "minLength": 1 },
+    "health_endpoint": { "type": "string", "pattern": "^/" },
+    "uses": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*$" }
+    },
+    "failure_modes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modes", "isolation", "consumer_action"],
+      "properties": {
+        "modes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "isolation": { "type": "string", "minLength": 1 },
+        "consumer_action": { "type": "string", "minLength": 1 }
+      }
+    },
+    "portability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["local_mode_depends_on_provider", "exception"],
+      "properties": {
+        "local_mode_depends_on_provider": { "type": "boolean" },
+        "exception": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["provider", "reason", "exit_cost"],
+              "properties": {
+                "provider": { "type": "string", "minLength": 1 },
+                "reason": { "type": "string", "minLength": 1 },
+                "exit_cost": { "type": "string", "minLength": 1 }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "infrastructure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["terraform"],
+      "properties": {
+        "terraform": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "i18n": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pt-BR"],
+      "properties": {
+        "pt-BR": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "purpose", "keywords"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "purpose": { "type": "string", "minLength": 1 },
+            "keywords": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+            "when_to_use": { "type": "string", "minLength": 1 },
+            "when_not_to_use": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

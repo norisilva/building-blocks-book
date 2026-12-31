@@ -1,0 +1,47 @@
+[
+  {
+    "specversion": "1.0",
+    "id": "a-0001",
+    "source": "urn:system:channel-a",
+    "type": "example.channel-a.order.received.v1",
+    "time": "2030-01-15T12:01:00Z",
+    "datacontenttype": "application/json",
+    "data": { "order": { "id": "order-a-001", "amount": 12500 }, "customer": { "email": "person-a1@example.com", "mobile": "+0000000101" } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "a-0002",
+    "source": "urn:system:channel-a",
+    "type": "example.channel-a.order.received.v1",
+    "time": "2030-01-15T12:02:00Z",
+    "datacontenttype": "application/json",
+    "data": { "order": { "id": "order-a-002", "amount": 100000 }, "customer": { "email": "person-a2@example.com" } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "a-0003",
+    "source": "urn:system:channel-a",
+    "type": "example.channel-a.order.received.v1",
+    "time": "2030-01-15T12:03:00Z",
+    "datacontenttype": "application/json",
+    "data": { "order": { "id": "order-a-003", "amount": 0 }, "customer": { "mobile": "+0000000103" } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "a-0004",
+    "source": "urn:system:channel-a",
+    "type": "example.channel-a.order.received.v1",
+    "time": "2030-01-15T12:04:00Z",
+    "datacontenttype": "application/json",
+    "data": { "order": { "id": "order-a-004", "amount": 100001 }, "customer": { "email": "person-a4@example.com", "mobile": "+0000000104" } }
+  },
+  {
+    "specversion": "1.0",
+    "id": "a-0001",
+    "source": "urn:system:channel-a",
+    "type": "example.channel-a.order.received.v1",
+    "time": "2030-01-15T12:01:00Z",
+    "datacontenttype": "application/json",
+    "data": { "order": { "id": "order-a-001", "amount": 12500 }, "customer": { "email": "person-a1@example.com", "mobile": "+0000000101" } }
+  }
+]

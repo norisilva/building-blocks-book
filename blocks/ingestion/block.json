@@ -1,0 +1,121 @@
+{
+  "schema": "block/2",
+  "name": "ingestion",
+  "title": "Ingestion",
+  "version": "2.0.0",
+  "status": "stable",
+  "purpose": "Consumes multiple input topics, transforms payloads into canonical domain events, stamps telemetry, enforces optional idempotency, invokes the product, and publishes decisions.",
+  "shape": "runtime-coupled-component",
+  "owner_team": {
+    "name": "Platform Reference Team",
+    "contact": "platform-reference@example.com"
+  },
+  "keywords": [
+    "ingestion",
+    "consume",
+    "topics",
+    "mapping",
+    "transform",
+    "canonical",
+    "enrichment",
+    "correlation",
+    "traceparent",
+    "idempotency",
+    "queue",
+    "messages",
+    "dead letter"
+  ],
+  "when_to_use": "When a product consumes heterogeneous input topics and needs standardized mapping, tracing, deduplication, and delivery isolation.",
+  "when_not_to_use": "When an event flow has no synchronous product call and only needs fan-out projection.",
+  "contracts": [
+    {
+      "name": "events",
+      "type": "asyncapi",
+      "path": "contracts/asyncapi.json"
+    },
+    {
+      "name": "destination",
+      "type": "openapi",
+      "path": "contracts/destination.openapi.json"
+    },
+    {
+      "name": "config",
+      "type": "json-schema",
+      "path": "contracts/config.schema.json"
+    },
+    {
+      "name": "health",
+      "type": "openapi",
+      "path": "contracts/health.openapi.json"
+    }
+  ],
+  "configuration": {
+    "schema": "contracts/config.schema.json",
+    "environment_variables": [
+      "INGESTION_CONFIG",
+      "INGESTION_HOST",
+      "INGESTION_PORT",
+      "INGESTION_TRANSPORT_BACKEND",
+      "TRANSPORT_URL",
+      "AWS_REGION",
+      "AWS_ENDPOINT_URL"
+    ]
+  },
+  "run_command": "python -m ingestion --config examples/minimal.config.json",
+  "health_endpoint": "/health",
+  "uses": [
+    "idempotency"
+  ],
+  "optional_dependencies": [
+    "boto3"
+  ],
+  "failure_modes": {
+    "modes": [
+      "invalid mapping, invalid message body, destination 422 or an unexpected error in one message moves only that message to the DLQ",
+      "destination or idempotency outage pauses the worker, which holds the failed message with a lease extension (no delivery spent), probes health and retries that same message until it is resolved; nothing else is processed meanwhile",
+      "lease extension refused, failed or lost returns the held message to the queue with a delay and spends one delivery",
+      "transport outage or configuration error pauses the worker and /health answers 503 unavailable",
+      "output publish failure returns the message to the queue; the destination is called again on redelivery (at-least-once, deterministic ids)",
+      "no subscriber on output topic rejects or continues per configuration"
+    ],
+    "isolation": "Runs coupled per product instance. Failure of one product ingestion does not impact other products.",
+    "consumer_action": "Expose the POST endpoint and GET /health on the product, deduplicate by event id, and choose the fail_closed or fail_open idempotency policy."
+  },
+  "portability": {
+    "local_mode_depends_on_provider": false,
+    "exception": {
+      "provider": "AWS SQS queues, DLQs, SNS subscriptions, and IAM policies in terraform/",
+      "reason": "Managed queues with redrive policies and DLQs remove broker operations burden.",
+      "exit_cost": "Implement a new EventTransportPort adapter and Terraform module. No data migration beyond draining queues."
+    }
+  },
+  "infrastructure": {
+    "terraform": "terraform"
+  },
+  "i18n": {
+    "pt-BR": {
+      "title": "Ingestão",
+      "purpose": "Consome múltiplos tópicos de entrada, converte formatos para o domínio canônico, carimba rastreabilidade, aplica idempotência opcional, chama o produto e publica decisões.",
+      "keywords": [
+        "ingestão",
+        "consumir tópicos",
+        "ler mensagens",
+        "tópico",
+        "fila",
+        "mensagens",
+        "fila de mensagens mortas",
+        "converter",
+        "conversão",
+        "formato",
+        "domínio",
+        "enriquecer",
+        "rastreabilidade",
+        "correlação",
+        "evento canônico",
+        "idempotência"
+      ],
+      "when_to_use": "Quando um produto consome tópicos heterogêneos e precisa de mapeamento, rastreio, deduplicação e isolamento de entrega padronizados.",
+      "when_not_to_use": "Quando o fluxo não chama um produto de forma síncrona e exige apenas projeção em leque."
+    }
+  }
+}

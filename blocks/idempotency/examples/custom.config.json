@@ -1,0 +1,27 @@
+{
+  "storage": {
+    "backend": "memory"
+  },
+  "key_policy": {
+    "pattern": "^[A-Za-z0-9._:-]{1,120}$",
+    "max_length": 120,
+    "namespace_prefix": "orders:"
+  },
+  "ttl_policy": {
+    "default_lease_seconds": 30,
+    "min_lease_seconds": 0.5,
+    "max_lease_seconds": 600,
+    "default_retention_seconds": 3600,
+    "min_retention_seconds": 10,
+    "max_retention_seconds": 604800
+  },
+  "http": {
+    "host": "127.0.0.1",
+    "port": 8120,
+    "max_body_bytes": 8192,
+    "request_timeout_seconds": 15
+  },
+  "observability": {
+    "key_hash_algorithm": "sha256"
+  }
+}

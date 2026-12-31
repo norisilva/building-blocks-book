@@ -1,0 +1,119 @@
+{
+  "revision": "2026-07-28",
+  "legacy_revision": "2025-03-26",
+  "supported_versions": [
+    "2026-07-28",
+    "2025-03-26"
+  ],
+  "transport": {
+    "type": "stdio",
+    "framing": "One UTF-8 JSON-RPC 2.0 message per line. Blank lines are ignored. Batches (JSON arrays) are rejected with -32600. Replies are ASCII-escaped JSON, one per line.",
+    "errors": "Parse errors and requests without a usable id are answered with id null. Notifications and client responses are never answered."
+  },
+  "handshake": {
+    "initialize": "Answers the requested protocolVersion when it is listed in supported_versions, otherwise legacy_revision. After initialize, tools/list, tools/call and ping work without params._meta.",
+    "stateless": "Without initialize, every server/discover, tools/list and tools/call request must carry params._meta with io.modelcontextprotocol/protocolVersion and io.modelcontextprotocol/clientCapabilities."
+  },
+  "extensions": {
+    "description": "Surface that is not part of the MCP revision named in legacy_revision. Clients that only speak legacy_revision can ignore all of it.",
+    "methods": [
+      "server/discover"
+    ],
+    "result_fields": [
+      "supportedVersions",
+      "ttlMs",
+      "cacheScope",
+      "resultType"
+    ],
+    "meta_keys": [
+      "io.modelcontextprotocol/serverInfo"
+    ],
+    "unsupported_version_error_code": -32022
+  },
+  "instructions": "Query existing building blocks before writing custom infrastructure code. Search supports both English and Brazilian Portuguese terms.",
+  "capabilities": {
+    "tools": {}
+  },
+  "tools": [
+    {
+      "name": "search_blocks",
+      "description": "Search available building blocks by keyword in English or Portuguese and optional architectural shape.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search keywords in EN or PT-BR."
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "network-service",
+              "event-driven-capability",
+              "runtime-coupled-component"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "pt-BR"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "describe_block",
+      "description": "Return the complete descriptor, failure modes, and customization metadata for a building block.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "pt-BR"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_contract",
+      "description": "Return a declared OpenAPI, AsyncAPI, JSON Schema, or MCP contract for a building block.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "name",
+          "contract"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "contract": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "pt-BR"
+            ],
+            "description": "Accepted for symmetry with the other tools and ignored: contracts are not localized."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}

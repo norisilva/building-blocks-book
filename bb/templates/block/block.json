@@ -1,0 +1,38 @@
+{
+  "schema": "block/2",
+  "name": "__NAME__",
+  "title": "__TITLE__",
+  "version": "0.1.0",
+  "status": "experimental",
+  "purpose": "Scaffolded __NAME__ building block; replace with the capability it provides.",
+  "shape": "__SHAPE__",
+  "owner_team": { "name": "Platform Team", "contact": "platform@example.com" },
+  "keywords": ["__NAME__"],
+  "when_to_use": "When teams need the __NAME__ capability.",
+  "when_not_to_use": "When a simpler local function is sufficient.",
+  "contracts": [
+    { "name": "config", "type": "json-schema", "path": "contracts/config.schema.json" },
+    { "name": "health", "type": "openapi", "path": "contracts/health.openapi.json" }
+  ],
+  "configuration": {
+    "schema": "contracts/config.schema.json",
+    "environment_variables": ["__ENV___CONFIG", "__ENV___HOST", "__ENV___PORT"]
+  },
+  "run_command": "python -m __NAME__",
+  "health_endpoint": "/health",
+  "uses": [],
+  "failure_modes": {
+    "modes": ["process unavailable"],
+    "isolation": "Isolated process with explicit contracts.",
+    "consumer_action": "Handle unavailability according to the consumer tolerance."
+  },
+  "portability": { "local_mode_depends_on_provider": false, "exception": null },
+  "infrastructure": { "terraform": null },
+  "i18n": {
+    "pt-BR": {
+      "title": "Bloco __TITLE__",
+      "purpose": "Building block __NAME__ gerado pelo esqueleto; substitua pela capacidade que ele oferece.",
+      "keywords": ["__NAME__"]
+    }
+  }
+}

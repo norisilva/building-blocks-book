@@ -1,0 +1,23 @@
+{
+  "subscription": "orders-analysis-communication",
+  "transport": { "url": "http://127.0.0.1:8090", "max_deliveries": 5, "visibility_timeout_seconds": 30 },
+  "source": { "topic": "analyses.decided" },
+  "output": {
+    "topic": "communications.dispatches",
+    "event_type": "example.communication.requested.v1",
+    "on_no_subscriber": "reject"
+  },
+  "templates_dir": "templates",
+  "match_strategy": "first_match",
+  "channels": {
+    "sms": { "recipient_path": "$.contact.phone", "format": "plain", "max_length": 160 },
+    "whatsapp": { "recipient_path": "$.contact.phone", "format": "plain" },
+    "email": { "recipient_path": "$.contact.email", "format": "subject_and_body" }
+  },
+  "rules": [
+    { "when": { "path": "$.decision", "eq": "rejected" }, "template": "analysis-rejected", "channels": ["sms", "email"] },
+    { "when": { "path": "$.decision", "eq": "approved" }, "template": "analysis-approved", "channels": ["whatsapp", "email"] }
+  ],
+  "polling": { "max_messages": 10, "wait_seconds": 0.2 },
+  "resilience": { "backoff_strategy": "exponential", "initial_pause_seconds": 0.2, "max_pause_seconds": 2.0 }
+}

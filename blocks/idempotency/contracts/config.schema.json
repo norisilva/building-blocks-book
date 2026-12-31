@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Idempotency Block Configuration",
+  "description": "Describes the configuration file. An environment variable can supply a value this schema requires in the file (IDEMPOTENCY_DYNAMODB_TABLE for dynamodb_table_name, AWS_ENDPOINT_URL for dynamodb_endpoint_url). The loader enforces every rule declared here, plus the rules marked 'Loader-only rule', which JSON Schema cannot express.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": [
+            "sqlite",
+            "memory",
+            "dynamodb"
+          ],
+          "default": "sqlite"
+        },
+        "sqlite_filename": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$",
+          "default": "keys.sqlite",
+          "description": "Bare file name created inside the data directory. Path separators are rejected."
+        },
+        "sqlite_timeout_seconds": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 60,
+          "default": 1.0
+        },
+        "dynamodb_table_name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{3,255}$",
+          "description": "Required when backend is dynamodb. IDEMPOTENCY_DYNAMODB_TABLE overrides it."
+        },
+        "dynamodb_region": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,32}$",
+          "default": "us-east-1"
+        },
+        "dynamodb_endpoint_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https?://[A-Za-z0-9.\\[\\]:-]{1,255}(/[A-Za-z0-9._~/-]{0,255})?$"
+        },
+        "dynamodb_hash_key_name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,254}$",
+          "default": "key"
+        },
+        "dynamodb_ttl_attribute_name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,254}$",
+          "default": "expires_at"
+        },
+        "local_emulator": {
+          "type": "boolean",
+          "default": false,
+          "description": "Sends placeholder credentials to a local DynamoDB emulator. Requires dynamodb_endpoint_url. Never enable against a real account."
+        }
+      },
+      "description": "Loader-only rule: dynamodb_hash_key_name must differ from dynamodb_ttl_attribute_name.",
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "backend"
+            ],
+            "properties": {
+              "backend": {
+                "const": "dynamodb"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "dynamodb_table_name"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "local_emulator"
+            ],
+            "properties": {
+              "local_emulator": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "dynamodb_endpoint_url"
+            ],
+            "properties": {
+              "dynamodb_endpoint_url": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "key_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "default": "^[A-Za-z0-9._:-]+$",
+          "description": "Character rule for keys; length is governed by max_length."
+        },
+        "max_length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024,
+          "default": 200
+        },
+        "namespace_prefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:/-]{0,128}$",
+          "default": ""
+        }
+      },
+      "description": "Loader-only rule: pattern must be a valid regular expression within a conservative static matching budget. The check targets accidental catastrophic patterns in trusted configuration and is not a guarantee. Rejected: inline comments, verbose mode, backreferences, conditional groups, a repeated group that contains a quantifier or an alternation, a pattern the analysis cannot handle, and a pattern whose estimated worst-case work (choices times steps) on a key of max_length characters is over the budget. Bounded quantifiers such as [a-z]{1,40} keep a pattern with three variable segments within it."
+    },
+    "ttl_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default_lease_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 86400,
+          "default": 60
+        },
+        "min_lease_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 3600,
+          "default": 0.1
+        },
+        "max_lease_seconds": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 86400,
+          "default": 3600
+        },
+        "default_retention_seconds": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 31536000,
+          "default": 86400
+        },
+        "min_retention_seconds": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 2592000,
+          "default": 1
+        },
+        "max_retention_seconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 31536000,
+          "default": 2592000
+        }
+      },
+      "description": "Loader-only rule: each minimum must not exceed its maximum and each default must lie between them."
+    },
+    "http": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9.:\\[\\]-]{1,255}$",
+          "default": "127.0.0.1"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "default": 8120
+        },
+        "max_body_bytes": {
+          "type": "integer",
+          "minimum": 128,
+          "maximum": 1048576,
+          "default": 4096
+        },
+        "request_timeout_seconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 300,
+          "default": 30
+        }
+      }
+    },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key_hash_algorithm": {
+          "type": "string",
+          "enum": [
+            "sha256",
+            "sha512",
+            "blake2b"
+          ],
+          "default": "sha256"
+        }
+      }
+    }
+  }
+}

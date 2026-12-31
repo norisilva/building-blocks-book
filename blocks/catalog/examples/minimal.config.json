@@ -1,0 +1,9 @@
+{
+  "search": {
+    "strategy": "weighted_fields",
+    "min_term_length": 3
+  },
+  "reload": {
+    "mode": "startup"
+  }
+}

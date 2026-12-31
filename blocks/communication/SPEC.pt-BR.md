@@ -1,0 +1,21 @@
+# Especificação - Bloco Communication v2.0.0
+
+Idioma - [English](SPEC.md) | [Português (BR)](SPEC.pt-BR.md)
+
+## Escopo Funcional
+
+- Declarar canais de notificação arbitrários com `recipient_path`, `format`, `max_length` e `metadata`.
+- Avaliar eventos contra regras Specification compostas usando `first_match` ou `all_matches`.
+- Renderizar modelos versionados por canal com cadeias de filtros seguros.
+- Publicar um pedido CloudEvents de envio por canal casado com destinatário presente.
+
+## Limites Operacionais
+
+- A entrega é pelo menos uma vez. Um evento pode ser processado de novo depois de um recibo expirado ou de uma publicação que falhou, e o `id` do envio é determinístico, então os consumidores precisam deduplicar por `id`.
+- Um reinício durante uma pausa gasta entregas: as mensagens devolvidas à fila contam uma entrega a mais a cada vez e chegam à fila de mensagens mortas quando `max_deliveries` se esgota.
+- A proteção de leitura única usada na recuperação fica em memória. Depois de um reinício, o worker volta a ler lotes completos.
+- Um recibo expirado na confirmação é registrado em log e não conta como confirmado; a mensagem é entregue de novo.
+- Um envio é limitado a 262144 bytes de UTF-8. Todos os envios de um evento são conferidos antes da primeira publicação.
+- Uma regra `when` tem profundidade máxima de 16 níveis. Um padrão `regex` tem até 256 caracteres, e valores com mais de 4096 caracteres não casam. O loader também aplica a cada padrão um orçamento estático e conservador de custo. Ele protege a configuração escrita pelo operador, que é entrada confiável, de um padrão catastrófico acidental. Não é garantia contra todo padrão nem de limite de tempo. A verificação percorre o padrão já analisado e calcula inícios vezes escolhas vezes comprimento em um valor de 4096 caracteres: inícios vale 1 quando o padrão começa com `^` ou `\A` (sem a flag multilinha) e 4096 nos outros casos; escolhas multiplica a faixa de cada quantificador variável e o número de alternativas de cada alternância; comprimento conta os passos que o padrão pode dar: um para cada caractere que ele pode consumir, um para cada entrada em grupo de captura ou atômico e um para cada iteração de uma repetição de qualquer coisa que não seja um caractere. Padrão acima de 2000000 é recusado. O padrão aceito mais lento que foi medido levou cerca de 0,04 s em um valor de 4096 caracteres (Python 3.11 e 3.15, na máquina de desenvolvimento). Esse é o pior caso encontrado por busca dirigida e fuzzing, não um máximo provado. Recusados de saída: comentários embutidos (`(?#...)`), modo verboso (`(?x)`), retrorreferências, grupos condicionais, lookahead e lookbehind, e repetição variável (`*`, `+`, `?`, `{m,n}`, `{n,}`) de qualquer coisa que não seja um caractere ou uma classe de caracteres, repetição de algo que pode casar com a string vazia (como `(?:\b){3}` ou `(a?){3}`) e grupos aninhados em mais de 8 níveis. Uma repetição fixa como `{3}` pode envolver um grupo. Na prática, um quantificador sem limite (`*`, `+`, `{n,}`) não cabe, nem em padrão ancorado; um limitado, como `{1,64}`, cabe em qualquer lugar, e um padrão ancorado aceita um de até cerca de `{0,1400}`. Padrões comuns que são recusados, cada um com a reescrita que carrega: `.*error.*` vira `error`; `^\d+(\.\d+)?$` vira `^\d{1,12}(\.\d{1,6}|)$`; `[a-z]+@example\.com` vira `^[a-z]{1,64}@example\.com$`; `^order-.*$` vira `^order-.{0,400}$`. A mensagem de erro diz o motivo e a reescrita.
+- O schema em `contracts/config.schema.json` não consegue expressar algumas regras que o loader aplica, então um arquivo que passa no schema ainda pode ser recusado na subida: `output.topic` é diferente de `source.topic`; `initial_pause_seconds` não fica acima de `max_pause_seconds`; todo nome em `rules[].channels` está declarado em `channels`; `templates_dir` resolve dentro da pasta do arquivo de configuração, a não ser que `allow_external_templates_dir` seja `true`; o backend `aws_sqs_sns` precisa de `queue_urls` e `dlq_urls` para `source.topic` e de `topic_arns` para `output.topic`; o orçamento de `regex` acima.
+- Com `on_no_subscriber = "reject"`, um tópico de saída sem assinantes pausa o worker e devolve o lote à fila.

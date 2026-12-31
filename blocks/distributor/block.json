@@ -1,0 +1,87 @@
+{
+  "schema": "block/2",
+  "name": "distributor",
+  "title": "Distributor",
+  "version": "2.0.0",
+  "status": "stable",
+  "purpose": "Reads events from one or more source topics, evaluates Specification predicates, projects payloads, and publishes derived events to N target topics.",
+  "shape": "event-driven-capability",
+  "owner_team": { "name": "Platform Reference Team", "contact": "platform-reference@example.com" },
+  "keywords": [
+    "distributor",
+    "distribute",
+    "fan-out",
+    "routing",
+    "projection",
+    "accounting",
+    "analytics",
+    "targets",
+    "topics",
+    "queue"
+  ],
+  "when_to_use": "When one or more domain events must be filtered, projected, stripped of PII, and fanned out to multiple downstream topics.",
+  "when_not_to_use": "When downstream communication requires channel templates and recipient selection.",
+  "contracts": [
+    { "name": "events", "type": "asyncapi", "path": "contracts/asyncapi.json" },
+    { "name": "config", "type": "json-schema", "path": "contracts/config.schema.json" },
+    { "name": "health", "type": "openapi", "path": "contracts/health.openapi.json" }
+  ],
+  "configuration": {
+    "schema": "contracts/config.schema.json",
+    "environment_variables": [
+      "DISTRIBUTOR_CONFIG",
+      "DISTRIBUTOR_HOST",
+      "DISTRIBUTOR_PORT",
+      "DISTRIBUTOR_TRANSPORT_BACKEND",
+      "TRANSPORT_URL",
+      "AWS_REGION",
+      "AWS_ENDPOINT_URL"
+    ]
+  },
+  "optional_dependencies": ["boto3"],
+  "run_command": "python -m distributor --config examples/minimal.config.json",
+  "health_endpoint": "/health",
+  "uses": [],
+  "failure_modes": {
+    "modes": [
+      "projection failure dead-letters message or skips target per on_missing_field",
+      "transport outage pauses polling and resumes in single-read recovery mode",
+      "zero subscribers on target rejects or continues per target on_no_subscriber",
+      "worker not ready or source transport unavailable answers /health with 503 and status unavailable"
+    ],
+    "isolation": "Reacts asynchronously to events. Outages delay downstream topics without blocking product decisions.",
+    "consumer_action": "Ensure downstream subscribers exist before publishing or configure on_no_subscriber continue."
+  },
+  "portability": {
+    "local_mode_depends_on_provider": false,
+    "exception": {
+      "provider": "AWS SQS subscription queue, DLQ, SNS subscription, and IAM policy in terraform/",
+      "reason": "Managed fan-out queues and IAM scoping isolate downstream distribution reliably.",
+      "exit_cost": "Implement another EventTransportPort adapter and Terraform module. No persistent state to migrate."
+    }
+  },
+  "infrastructure": {
+    "terraform": "terraform"
+  },
+  "i18n": {
+    "pt-BR": {
+      "title": "Distribuidor",
+      "purpose": "Lê eventos de um ou mais tópicos de origem, avalia predicados Specification, projeta payloads e publica eventos derivados em N tópicos de destino.",
+      "keywords": [
+        "distribuidor",
+        "distribuir",
+        "distribuição",
+        "roteamento",
+        "projeção",
+        "contábil",
+        "contabilidade",
+        "analítico",
+        "destinos",
+        "vários tópicos",
+        "fila"
+      ],
+      "when_to_use": "Quando eventos de domínio precisam ser filtrados, projetados sem dados pessoais e enviados para vários tópicos de saída.",
+      "when_not_to_use": "Quando o envio exige templates de mensagem por canal de comunicação."
+    }
+  }
+}

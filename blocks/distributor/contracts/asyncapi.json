@@ -1,0 +1,164 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "Distributor Building Block Events",
+    "version": "2.0.0",
+    "description": "The distributor receives CloudEvents 1.0 from its configured source topics and sends one projected CloudEvents 1.0 event per matching target. Delivery is at least once; the id of a projected event is deterministic, so consumers must deduplicate by id."
+  },
+  "defaultContentType": "application/json",
+  "channels": {
+    "sourceTopics": {
+      "address": "{topic}",
+      "description": "Each topic listed in source.topic or sources[].topic of the configuration.",
+      "parameters": {
+        "topic": { "$ref": "#/components/parameters/topic" }
+      },
+      "messages": {
+        "sourceEvent": { "$ref": "#/components/messages/sourceEvent" }
+      }
+    },
+    "targetTopics": {
+      "address": "{topic}",
+      "description": "The topic of each target: fixed (targets[].topic) or resolved from targets[].topic_template and limited to allowed_topics.",
+      "parameters": {
+        "topic": { "$ref": "#/components/parameters/topic" }
+      },
+      "messages": {
+        "projectedEvent": { "$ref": "#/components/messages/projectedEvent" }
+      }
+    }
+  },
+  "operations": {
+    "receiveSourceEvent": {
+      "action": "receive",
+      "channel": { "$ref": "#/channels/sourceTopics" },
+      "summary": "Reads a batch, evaluates the predicate of every target and projects the payload. A message that cannot be projected is rejected as permanent and goes to the dead-letter queue.",
+      "messages": [
+        { "$ref": "#/channels/sourceTopics/messages/sourceEvent" }
+      ]
+    },
+    "sendProjectedEvent": {
+      "action": "send",
+      "channel": { "$ref": "#/channels/targetTopics" },
+      "summary": "Publishes one event per matching target after every projection of the source message was built, serialized and size-checked (262144 bytes of UTF-8).",
+      "messages": [
+        { "$ref": "#/channels/targetTopics/messages/projectedEvent" }
+      ]
+    }
+  },
+  "components": {
+    "parameters": {
+      "topic": {
+        "description": "Topic name: lowercase letters, digits, dot and hyphen."
+      }
+    },
+    "messages": {
+      "sourceEvent": {
+        "name": "sourceEvent",
+        "title": "Source event",
+        "summary": "CloudEvents 1.0 event in structured JSON mode with object data.",
+        "contentType": "application/json",
+        "payload": { "$ref": "#/components/schemas/sourceEnvelope" }
+      },
+      "projectedEvent": {
+        "name": "projectedEvent",
+        "title": "Projected event",
+        "summary": "CloudEvents 1.0 event in structured JSON mode produced for one target.",
+        "contentType": "application/json",
+        "payload": { "$ref": "#/components/schemas/projectedEnvelope" }
+      }
+    },
+    "schemas": {
+      "nonEmptyString": { "type": "string", "minLength": 1 },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+      },
+      "sourceEnvelope": {
+        "type": "object",
+        "description": "Only id, source, type and object data are required by the distributor. Other CloudEvents attributes and extensions are accepted; correlationid, traceparent, subject and dedupverified are carried to the projected events.",
+        "required": ["id", "source", "type", "data"],
+        "properties": {
+          "specversion": { "const": "1.0" },
+          "id": { "$ref": "#/components/schemas/nonEmptyString" },
+          "source": { "$ref": "#/components/schemas/nonEmptyString" },
+          "type": { "$ref": "#/components/schemas/nonEmptyString" },
+          "time": { "$ref": "#/components/schemas/timestamp" },
+          "subject": { "type": "string" },
+          "datacontenttype": { "type": "string" },
+          "correlationid": { "type": "string" },
+          "traceparent": { "type": "string" },
+          "receivedat": { "$ref": "#/components/schemas/timestamp" },
+          "deliveries": { "type": "integer", "minimum": 1 },
+          "dedupverified": { "type": "boolean" },
+          "data": { "type": "object" }
+        },
+        "additionalProperties": true
+      },
+      "projectedEnvelope": {
+        "type": "object",
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type",
+          "time",
+          "datacontenttype",
+          "correlationid",
+          "traceparent",
+          "sourcetopic",
+          "sourceid",
+          "data"
+        ],
+        "properties": {
+          "specversion": { "const": "1.0" },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Deterministic: derived from the source event source and id and the target name."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^urn:block:distributor:.+$",
+            "description": "urn:block:distributor:<subscription>."
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "description": "targets[].event_type of the configuration."
+          },
+          "time": { "$ref": "#/components/schemas/timestamp" },
+          "datacontenttype": { "const": "application/json" },
+          "subject": { "type": "string", "minLength": 1, "description": "Copied from the source event when it is a non-empty string." },
+          "correlationid": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. Copied from the source event, or derived from its source and id."
+          },
+          "traceparent": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+            "description": "Extension. W3C Trace Context: same trace as the source event, new span."
+          },
+          "sourcetopic": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. Topic the source event was read from."
+          },
+          "sourceid": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. id of the source event."
+          },
+          "dedupverified": { "type": "boolean", "description": "Extension. Copied from the source event when it is a boolean." },
+          "data": {
+            "type": "object",
+            "description": "Result of targets[].mapping. The shape belongs to the event type chosen by the operator."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "subscription": "product-example",
+  "inputs": [
+    {
+      "topic": "orders.channel-a",
+      "event_type": "example.analysis.requested.v1",
+      "subject": "$.order.id",
+      "mapping": {
+        "order_id": { "$path": "$.order.id", "$transforms": ["trim"] },
+        "amount_cents": { "$path": "$.order.amount", "$transforms": ["to_int"] }
+      }
+    }
+  ],
+  "destination": {
+    "url": "http://127.0.0.1:8200/v1/events"
+  },
+  "output": {
+    "topic": "analyses.decided",
+    "event_type": "example.analysis.decided.v1"
+  },
+  "transport": {
+    "backend": "aws_sqs_sns",
+    "aws_region": "us-east-1",
+    "local_emulator": false,
+    "queue_urls": {
+      "orders.channel-a": "https://sqs.us-east-1.amazonaws.com/123456789012/product-example-orders-channel-a"
+    },
+    "dlq_urls": {
+      "orders.channel-a": "https://sqs.us-east-1.amazonaws.com/123456789012/product-example-orders-channel-a-dlq"
+    },
+    "topic_arns": {
+      "analyses.decided": "arn:aws:sns:us-east-1:123456789012:analyses-decided"
+    }
+  },
+  "polling": {
+    "max_messages": 10,
+    "wait_seconds": 20
+  }
+}

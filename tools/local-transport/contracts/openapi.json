@@ -1,0 +1,1214 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Local Event Transport API",
+    "version": "2.0.0",
+    "description": "HTTP topic, subscription, lease, and DLQ transport contract for local development. Delivery is at-least-once. Request bodies are JSON in UTF-8, need a Content-Length header (no chunked transfer), are limited to 262144 bytes and must arrive complete within 10 seconds. Every error is an RFC 9457 problem document (`application/problem+json`) whose `type` is `urn:tool:local-transport:error:<code>`; each code has a single HTTP status, except `invalid-request`. A path that is not listed here answers 404 `not-found` for any method; a listed path called with another method answers 405 with `Allow`. A malformed request line or header block answers a problem document with code `invalid-request` and the status chosen by the HTTP layer (400, 414, 431 or 505)."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Transport health and subscription queue counts",
+        "responses": {
+          "200": {
+            "description": "Storage is reachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "Storage did not answer within the storage budget (2 seconds); the body keeps the health shape with `status` = `unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/topics": {
+      "get": {
+        "operationId": "listTopics",
+        "summary": "List all topics and subscription diagnostics",
+        "responses": {
+          "200": {
+            "description": "Topic list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicList"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/topics/{topic}/messages": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Topic"
+        }
+      ],
+      "post": {
+        "operationId": "publishMessage",
+        "summary": "Publish a CloudEvents 1.0 message",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloudEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Stored and fanned out to the current subscriptions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/topics/{topic}/subscriptions/{subscription}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Topic"
+        },
+        {
+          "$ref": "#/components/parameters/Subscription"
+        }
+      ],
+      "put": {
+        "operationId": "putSubscription",
+        "summary": "Create or update subscription idempotently",
+        "description": "A subscription receives only the messages published after it was created.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subscription"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subscription"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidParameter"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/topics/{topic}/subscriptions/{subscription}/reads": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Topic"
+        },
+        {
+          "$ref": "#/components/parameters/Subscription"
+        }
+      ],
+      "post": {
+        "operationId": "readMessages",
+        "summary": "Poll available messages with visibility lease",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Message batch, possibly empty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidParameter"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/topics/{topic}/subscriptions/{subscription}/acks": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Topic"
+        },
+        {
+          "$ref": "#/components/parameters/Subscription"
+        }
+      ],
+      "post": {
+        "operationId": "acknowledgeMessages",
+        "summary": "Acknowledge processed receipts",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result per receipt; an expired or unknown receipt is listed under `unknown`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidParameter"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/topics/{topic}/subscriptions/{subscription}/nacks": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Topic"
+        },
+        {
+          "$ref": "#/components/parameters/Subscription"
+        }
+      ],
+      "post": {
+        "operationId": "rejectMessages",
+        "summary": "Reject receipts with delay or permanently to DLQ",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result per receipt; an expired or unknown receipt is listed under `unknown`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NackResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidParameter"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/topics/{topic}/subscriptions/{subscription}/extensions": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Topic"
+        },
+        {
+          "$ref": "#/components/parameters/Subscription"
+        }
+      ],
+      "post": {
+        "operationId": "extendLeases",
+        "summary": "Extend the lease of receipts without spending a delivery",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result per receipt; a receipt that is unknown, expired, confirmed or dead-lettered is listed under `expired`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidParameter"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/topics/{topic}/subscriptions/{subscription}/dlq": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Topic"
+        },
+        {
+          "$ref": "#/components/parameters/Subscription"
+        }
+      ],
+      "get": {
+        "operationId": "listDeadLetters",
+        "summary": "List dead-letter messages for subscription",
+        "parameters": [
+          {
+            "name": "max",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DLQ messages in publish order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadLetterList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidParameter"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/topics/{topic}/subscriptions/{subscription}/dlq/{position}/requeue": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Topic"
+        },
+        {
+          "$ref": "#/components/parameters/Subscription"
+        },
+        {
+          "$ref": "#/components/parameters/Position"
+        }
+      ],
+      "post": {
+        "operationId": "requeueDeadLetter",
+        "summary": "Requeue a dead-letter message back to subscription",
+        "description": "The delivery count restarts from zero.",
+        "responses": {
+          "204": {
+            "description": "Requeued"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidParameter"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/StorageUnavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Topic": {
+        "name": "topic",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+        }
+      },
+      "Subscription": {
+        "name": "subscription",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+        }
+      },
+      "Position": {
+        "name": "position",
+        "in": "path",
+        "required": true,
+        "description": "Position of the message in the topic, as listed by the DLQ.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999999999999999
+        }
+      }
+    },
+    "headers": {
+      "Allow": {
+        "description": "Methods the path supports, comma separated.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ConnectionClose": {
+        "description": "`close` when the body was refused or did not arrive complete; the server then closes the connection.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "close"
+          ]
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Codes `malformed-body` (missing, incomplete, late or non-JSON body, missing Content-Length), `invalid-event` (not a valid CloudEvents 1.0 envelope) or `invalid-name` (topic or subscription name out of pattern)",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "headers": {
+          "Connection": {
+            "$ref": "#/components/headers/ConnectionClose"
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Code `not-found`: the subscription or the DLQ position does not exist",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "Code `method-not-allowed`: answered to any method the path does not list",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "headers": {
+          "Allow": {
+            "$ref": "#/components/headers/Allow"
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "Code `payload-too-large`: the announced body exceeds 262144 bytes; answered from the Content-Length header, without waiting for the body, and the connection is closed",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "headers": {
+          "Connection": {
+            "$ref": "#/components/headers/ConnectionClose"
+          }
+        }
+      },
+      "InvalidParameter": {
+        "description": "Code `invalid-parameter`: a field, query or path parameter has the wrong type, is out of range or is unknown",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Code `internal-error`: unexpected failure",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "StorageUnavailable": {
+        "description": "Code `storage-unavailable`: storage did not answer within the storage budget (2 seconds); retry",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^urn:tool:local-transport:error:[a-z-]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "block",
+          "version",
+          "status",
+          "ready",
+          "dependencies"
+        ],
+        "properties": {
+          "block": {
+            "type": "string",
+            "enum": [
+              "local-transport"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "dependencies": {
+            "type": "object",
+            "required": [
+              "storage"
+            ],
+            "properties": {
+              "storage": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "unavailable"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "counters": {
+            "type": "object",
+            "required": [
+              "published",
+              "dead"
+            ],
+            "properties": {
+              "published": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "dead": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "subscriptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "topic",
+                "subscription",
+                "pending",
+                "in_flight",
+                "dead"
+              ],
+              "properties": {
+                "topic": {
+                  "type": "string"
+                },
+                "subscription": {
+                  "type": "string"
+                },
+                "pending": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "in_flight": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "dead": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "TopicList": {
+        "type": "object",
+        "required": [
+          "topics"
+        ],
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "topic",
+                "messages",
+                "subscriptions"
+              ],
+              "properties": {
+                "topic": {
+                  "type": "string"
+                },
+                "messages": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "subscriptions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "subscription",
+                      "pending",
+                      "in_flight",
+                      "dead"
+                    ],
+                    "properties": {
+                      "subscription": {
+                        "type": "string"
+                      },
+                      "pending": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "in_flight": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "dead": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "CloudEvent": {
+        "type": "object",
+        "description": "CloudEvents 1.0 envelope in the JSON format. Any other member is an extension attribute and its name must be 1 to 20 lowercase letters or digits. `data` and `data_base64` are mutually exclusive, and `data_base64` must be valid base64.",
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type"
+        ],
+        "propertyNames": {
+          "pattern": "^([a-z0-9]{1,20}|data_base64)$"
+        },
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "datacontenttype": {
+            "type": "string"
+          },
+          "dataschema": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "data": {
+            "description": "Any JSON value."
+          },
+          "data_base64": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "pattern": "^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+          },
+          "correlationid": {
+            "type": "string"
+          },
+          "traceparent": {
+            "type": "string"
+          },
+          "sourcetopic": {
+            "type": "string"
+          },
+          "sourceid": {
+            "type": "string"
+          },
+          "receivedat": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveries": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "dedupverified": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true,
+        "not": {
+          "required": [
+            "data",
+            "data_base64"
+          ]
+        }
+      },
+      "PublishResult": {
+        "type": "object",
+        "required": [
+          "topic",
+          "position",
+          "subscriptions"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "subscriptions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionRequest": {
+        "type": "object",
+        "properties": {
+          "max_deliveries": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 5
+          },
+          "visibility_timeout_seconds": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 3600,
+            "default": 30
+          }
+        },
+        "additionalProperties": false
+      },
+      "Subscription": {
+        "type": "object",
+        "required": [
+          "topic",
+          "subscription",
+          "max_deliveries",
+          "visibility_timeout_seconds"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "subscription": {
+            "type": "string"
+          },
+          "max_deliveries": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "visibility_timeout_seconds": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 3600
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReadRequest": {
+        "type": "object",
+        "properties": {
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10
+          },
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "default": 0
+          }
+        },
+        "additionalProperties": true
+      },
+      "ReadResult": {
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "receipt",
+                "deliveries",
+                "event"
+              ],
+              "properties": {
+                "receipt": {
+                  "type": "string"
+                },
+                "deliveries": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "event": {
+                  "$ref": "#/components/schemas/CloudEvent"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "AckRequest": {
+        "type": "object",
+        "required": [
+          "receipts"
+        ],
+        "properties": {
+          "receipts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "AckResult": {
+        "type": "object",
+        "required": [
+          "acked",
+          "unknown"
+        ],
+        "properties": {
+          "acked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "NackRequest": {
+        "type": "object",
+        "required": [
+          "receipts"
+        ],
+        "properties": {
+          "receipts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "delay_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3600,
+            "default": 0
+          },
+          "permanent": {
+            "type": "boolean",
+            "default": false
+          },
+          "reason": {
+            "type": "string",
+            "description": "Kept up to 200 characters with the dead letter."
+          }
+        },
+        "additionalProperties": true
+      },
+      "NackResult": {
+        "type": "object",
+        "required": [
+          "nacked",
+          "unknown"
+        ],
+        "properties": {
+          "nacked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExtensionRequest": {
+        "type": "object",
+        "required": [
+          "receipts",
+          "visibility_timeout_seconds"
+        ],
+        "properties": {
+          "receipts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "visibility_timeout_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600,
+            "description": "The lease of each receipt now expires this many seconds from now. The delivery count does not change."
+          }
+        },
+        "additionalProperties": true
+      },
+      "ExtensionResult": {
+        "type": "object",
+        "required": [
+          "extended",
+          "expired"
+        ],
+        "properties": {
+          "extended": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expired": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeadLetterList": {
+        "type": "object",
+        "required": [
+          "dead_letters"
+        ],
+        "properties": {
+          "dead_letters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "position",
+                "deliveries",
+                "reason",
+                "dead_at",
+                "event"
+              ],
+              "properties": {
+                "position": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "deliveries": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "dead_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "event": {
+                  "$ref": "#/components/schemas/CloudEvent"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

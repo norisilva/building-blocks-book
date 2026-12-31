@@ -1,0 +1,74 @@
+{
+  "schema": "block/2",
+  "name": "catalog",
+  "title": "Catalog",
+  "version": "2.0.0",
+  "status": "stable",
+  "purpose": "Indexes building block descriptors and exposes bilingual discovery over HTTP and MCP.",
+  "shape": "network-service",
+  "owner_team": { "name": "Platform Reference Team", "contact": "platform-reference@example.com" },
+  "keywords": [
+    "catalog",
+    "discovery",
+    "descriptor",
+    "contract",
+    "mcp",
+    "ai-agent",
+    "blocks",
+    "golden-path"
+  ],
+  "when_to_use": "Before writing custom cross-cutting code, query the catalog to discover existing building blocks and their contracts.",
+  "when_not_to_use": "As a runtime service registry or high-throughput data plane dependency.",
+  "contracts": [
+    { "name": "api", "type": "openapi", "path": "contracts/openapi.json" },
+    { "name": "descriptor", "type": "json-schema", "path": "contracts/block.schema.json" },
+    { "name": "config", "type": "json-schema", "path": "contracts/config.schema.json" },
+    { "name": "mcp", "type": "mcp", "path": "contracts/mcp.json" }
+  ],
+  "configuration": {
+    "schema": "contracts/config.schema.json",
+    "environment_variables": [
+      "CATALOG_CONFIG",
+      "CATALOG_ROOTS",
+      "CATALOG_HOST",
+      "CATALOG_PORT"
+    ]
+  },
+  "run_command": "python -m catalog",
+  "health_endpoint": "/health",
+  "uses": [],
+  "failure_modes": {
+    "modes": [
+      "invalid descriptor skipped during load",
+      "no valid descriptors available returns 503",
+      "process unavailable"
+    ],
+    "isolation": "Read-only discovery plane. Outages do not interrupt event processing in product flows.",
+    "consumer_action": "Fall back to reading local block.json files in the repository."
+  },
+  "portability": {
+    "local_mode_depends_on_provider": false,
+    "exception": null
+  },
+  "infrastructure": {
+    "terraform": null
+  },
+  "i18n": {
+    "pt-BR": {
+      "title": "Catálogo",
+      "purpose": "Indexa descritores de building blocks e expõe descoberta bilíngue por HTTP e MCP.",
+      "keywords": [
+        "catálogo",
+        "descoberta",
+        "descobrir",
+        "descritor",
+        "contrato",
+        "mcp",
+        "agente de ia",
+        "blocos"
+      ],
+      "when_to_use": "Antes de escrever código transversal novo, consulte o catálogo para descobrir blocos e contratos prontos.",
+      "when_not_to_use": "Como registro de serviços em tempo de execução no caminho crítico de dados."
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "example.accounting.entry.requested.v1",
+  "type": "object",
+  "required": [
+    "reference",
+    "amount_cents",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "amount_cents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "kind": {
+      "const": "analysis-approved"
+    }
+  }
+}

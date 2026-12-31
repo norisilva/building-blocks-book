@@ -1,0 +1,24 @@
+{
+  "subscription": "communication-example",
+  "source": { "topic": "analyses.decided" },
+  "output": {
+    "topic": "communications.dispatches",
+    "event_type": "example.communication.requested.v1",
+    "on_no_subscriber": "reject"
+  },
+  "templates_dir": "templates",
+  "match_strategy": "first_match",
+  "on_missing_variable": "dead_letter",
+  "channels": {
+    "email": { "recipient_path": "$.contact.email", "format": "subject_and_body" },
+    "sms": { "recipient_path": "$.contact.phone", "format": "plain", "max_length": 160 },
+    "push": { "recipient_path": "$.contact.device_id", "format": "plain", "max_length": 120, "metadata": { "priority": "high" } }
+  },
+  "rules": [
+    {
+      "when": { "path": "$.decision", "eq": "approved" },
+      "template": "order-approved",
+      "channels": ["email", "push"]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "subscription": "orders-analysis-product",
+  "transport": { "url": "http://127.0.0.1:8090", "max_deliveries": 5, "visibility_timeout_seconds": 30 },
+  "inputs": [
+    {
+      "topic": "orders.channel-a",
+      "event_type": "example.analysis.requested.v1",
+      "subject": "$.order.id",
+      "mapping": {
+        "order_id": { "$path": "$.order.id", "$transforms": ["trim"] },
+        "amount_cents": "$.order.amount",
+        "origin_channel": { "$const": "channel-a" },
+        "contact": {
+          "email": { "$path": "$.customer.email", "$default": null },
+          "phone": { "$path": "$.customer.mobile", "$default": null }
+        }
+      }
+    },
+    {
+      "topic": "orders.channel-b",
+      "event_type": "example.analysis.requested.v1",
+      "subject": "$.number",
+      "mapping": {
+        "order_id": "$.number",
+        "amount_cents": "$.total_cents",
+        "origin_channel": { "$const": "channel-b" },
+        "contact": {
+          "email": { "$path": "$.email", "$default": null },
+          "phone": { "$path": "$.phone", "$default": null }
+        }
+      }
+    },
+    {
+      "topic": "orders.channel-c",
+      "event_type": "example.analysis.requested.v1",
+      "subject": "$.request.code",
+      "mapping": {
+        "order_id": "$.request.code",
+        "amount_cents": "$.request.summary.total",
+        "origin_channel": { "$const": "channel-c" },
+        "contact": {
+          "email": { "$path": "$.applicant.channels.email-address", "$default": null },
+          "phone": { "$path": "$.applicant.channels.telephone", "$default": null }
+        }
+      }
+    }
+  ],
+  "destination": {
+    "url": "http://127.0.0.1:8200/v1/events",
+    "health_url": "http://127.0.0.1:8200/health",
+    "timeout_seconds": 5
+  },
+  "output": {
+    "topic": "analyses.decided",
+    "event_type": "example.analysis.decided.v1",
+    "on_no_subscriber": "reject"
+  },
+  "idempotency": {
+    "url": "http://127.0.0.1:8120",
+    "lease_seconds": 60,
+    "retention_seconds": 86400,
+    "timeout_seconds": 2,
+    "on_unavailable": "fail_closed"
+  },
+  "polling": { "max_messages": 10, "wait_seconds": 0.2 },
+  "resilience": { "backoff_strategy": "exponential", "initial_pause_seconds": 0.2, "max_pause_seconds": 2.0 }
+}

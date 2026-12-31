@@ -1,0 +1,6 @@
+Subject: Order {{$.order_id}} result
+
+Hello.
+
+Analysis for order {{$.order_id}} finished and it was not approved.
+Reason - {{$.reason}}.

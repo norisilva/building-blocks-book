@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Communication Block Configuration v2",
+  "description": "Every object is closed: unknown keys are rejected at any level. Cross-field rules enforced only by the loader: output.topic differs from source.topic; initial_pause_seconds <= max_pause_seconds; rule channels must be declared in channels; backend aws_sqs_sns requires queue_urls and dlq_urls for source.topic and topic_arns for output.topic; templates_dir must resolve inside the folder of the config file unless allow_external_templates_dir is true; when may nest at most 16 levels; a regex must fit the static budget described in its own entry.",
+  "type": "object",
+  "required": [
+    "subscription",
+    "source",
+    "output",
+    "templates_dir",
+    "channels",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "subscription": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": [
+            "http",
+            "aws_sqs_sns"
+          ],
+          "default": "http",
+          "description": "Overridden by COMMUNICATION_TRANSPORT_BACKEND."
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://[^/?#\\s]+\\S*$",
+          "default": "http://127.0.0.1:8090",
+          "description": "Local transport base URL. Overridden by TRANSPORT_URL."
+        },
+        "max_deliveries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 5
+        },
+        "visibility_timeout_seconds": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3600,
+          "default": 30
+        },
+        "aws_region": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[a-z]+)+-[0-9]{1,2}$",
+          "default": "us-east-1",
+          "description": "Overridden by AWS_REGION."
+        },
+        "aws_endpoint_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https?://[^/?#\\s]+\\S*$",
+          "default": null,
+          "description": "Overridden by AWS_ENDPOINT_URL."
+        },
+        "local_emulator": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use placeholder credentials against a local emulator."
+        },
+        "queue_urls": {
+          "type": "object",
+          "description": "Topic name to SQS queue URL.",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 2048
+          }
+        },
+        "dlq_urls": {
+          "type": "object",
+          "description": "Topic name to SQS dead-letter queue URL, target of permanent rejections.",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 2048
+          }
+        },
+        "topic_arns": {
+          "type": "object",
+          "description": "Topic name to SNS topic ARN.",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 2048
+          }
+        }
+      }
+    },
+    "polling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_messages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        },
+        "wait_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "default": 5
+        }
+      }
+    },
+    "resilience": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backoff_strategy": {
+          "type": "string",
+          "enum": [
+            "exponential",
+            "exponential_jitter",
+            "linear"
+          ],
+          "default": "exponential"
+        },
+        "initial_pause_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 3600,
+          "default": 2
+        },
+        "max_pause_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 3600,
+          "default": 60
+        },
+        "single_read_on_recovery": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "topic"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "topic",
+        "event_type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+        },
+        "event_type": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+\\.v[0-9]+$"
+        },
+        "on_no_subscriber": {
+          "type": "string",
+          "enum": [
+            "reject",
+            "continue"
+          ],
+          "default": "reject"
+        }
+      }
+    },
+    "templates_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Relative to the folder of the config file; must stay inside it."
+    },
+    "allow_external_templates_dir": {
+      "type": "boolean",
+      "default": false,
+      "description": "Allow templates_dir to be absolute or to leave the config folder."
+    },
+    "match_strategy": {
+      "type": "string",
+      "enum": [
+        "first_match",
+        "all_matches"
+      ],
+      "default": "first_match"
+    },
+    "on_missing_variable": {
+      "type": "string",
+      "enum": [
+        "dead_letter",
+        "skip_channel"
+      ],
+      "default": "dead_letter"
+    },
+    "channels": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "recipient_path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "recipient_path": {
+            "type": "string",
+            "pattern": "^[$@](\\.[A-Za-z0-9_-]+)+$"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "subject_and_body"
+            ],
+            "default": "plain"
+          },
+          "max_length": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Free-form, copied to every dispatch of the channel."
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "template",
+          "channels"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "when": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/specification"
+              }
+            ]
+          },
+          "template": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "channels": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "specification": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/specification"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/specification"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/specification"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "path"
+          ],
+          "minProperties": 2,
+          "maxProperties": 2,
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^[$@](\\.[A-Za-z0-9_-]+)+$"
+            },
+            "eq": {},
+            "neq": {},
+            "in": {
+              "type": "array"
+            },
+            "not_in": {
+              "type": "array"
+            },
+            "exists": {
+              "type": "boolean"
+            },
+            "gt": {
+              "type": "number"
+            },
+            "gte": {
+              "type": "number"
+            },
+            "lt": {
+              "type": "number"
+            },
+            "lte": {
+              "type": "number"
+            },
+            "regex": {
+              "type": "string",
+              "maxLength": 256,
+              "description": "Searched in string values of at most 4096 characters. The loader also applies a conservative static budget, not expressible here: it rejects backreferences, inline comments, verbose mode, repeated groups that contain a quantifier or an alternation, and a pattern whose estimated worst case (start positions x choices x pattern length) is over the budget, in practice more than one unbounded quantifier, or more than two when the pattern is anchored at the start."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

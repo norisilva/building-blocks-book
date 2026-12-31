@@ -1,0 +1,543 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ingestion Block Configuration v2",
+  "description": "Structure, types, patterns and limits. Rules across fields are enforced only by the loader: initial_pause_seconds <= max_pause_seconds; destination.timeout_seconds < every visibility timeout; idempotency.lease_seconds >= every visibility timeout; input and output topics are distinct; URL ports are 0..65535; mapping and when nest at most 16 levels; with backend aws_sqs_sns batch sizes are at most 10 and every input topic needs queue_urls and dlq_urls and the output topic needs topic_arns.",
+  "type": "object",
+  "required": [
+    "subscription",
+    "inputs",
+    "destination",
+    "output"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "subscription": {
+      "$ref": "#/$defs/topic"
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "enum": [
+            "http",
+            "aws_sqs_sns"
+          ],
+          "default": "http"
+        },
+        "url": {
+          "$ref": "#/$defs/url",
+          "default": "http://127.0.0.1:8090"
+        },
+        "max_deliveries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 5
+        },
+        "visibility_timeout_seconds": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3600,
+          "default": 30
+        },
+        "aws_region": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,32}$",
+          "default": "us-east-1"
+        },
+        "aws_endpoint_url": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/url"
+            }
+          ]
+        },
+        "local_emulator": {
+          "type": "boolean",
+          "default": false
+        },
+        "queue_urls": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/topic"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dlq_urls": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/topic"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "topic_arns": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/topic"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "polling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_messages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        },
+        "wait_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "default": 1
+        }
+      }
+    },
+    "resilience": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backoff_strategy": {
+          "enum": [
+            "exponential",
+            "exponential_jitter",
+            "linear"
+          ],
+          "default": "exponential"
+        },
+        "initial_pause_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 3600,
+          "default": 2
+        },
+        "max_pause_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 3600,
+          "default": 60
+        },
+        "single_read_on_recovery": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "topic",
+          "event_type",
+          "mapping"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "topic": {
+            "$ref": "#/$defs/topic"
+          },
+          "event_type": {
+            "$ref": "#/$defs/event_type"
+          },
+          "subject": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/path"
+              }
+            ]
+          },
+          "mapping": {
+            "$ref": "#/$defs/mapping"
+          },
+          "when": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/specification"
+              }
+            ]
+          },
+          "max_deliveries": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "visibility_timeout_seconds": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 3600
+          },
+          "batch_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "destination": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "health_url": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/url"
+            }
+          ]
+        },
+        "timeout_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 3600,
+          "default": 5
+        },
+        "headers": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[\\t -~]*$"
+          }
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "topic",
+        "event_type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "$ref": "#/$defs/topic"
+        },
+        "event_type": {
+          "$ref": "#/$defs/event_type"
+        },
+        "on_no_subscriber": {
+          "enum": [
+            "reject",
+            "continue"
+          ],
+          "default": "reject"
+        }
+      }
+    },
+    "idempotency": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/idempotency"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "topic": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$"
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+\\.v[0-9]+$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^[$@](\\.[A-Za-z0-9_-]+)+$",
+      "description": "$ reads from the event data, @ from the event envelope."
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://[A-Za-z0-9\\[][!-~]*$"
+    },
+    "mapping": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/mapping_field"
+      },
+      "description": "Field name to the rule that fills it. The loader also limits the nesting to 16 levels."
+    },
+    "mapping_field": {
+      "description": "A path, one directive or a nested mapping. A directive object never mixes with field names.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/path"
+        },
+        {
+          "type": "object",
+          "required": [
+            "$const"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "$const": {
+              "description": "Literal value of any type."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$path"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "$path": {
+              "$ref": "#/$defs/path"
+            },
+            "$default": {
+              "description": "Used when the path is missing."
+            },
+            "$transforms": {
+              "$ref": "#/$defs/transforms"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$coalesce"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "$coalesce": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/path"
+              },
+              "description": "First path that is present and not null."
+            },
+            "$default": {
+              "description": "Used when no path has a value."
+            },
+            "$transforms": {
+              "$ref": "#/$defs/transforms"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$concat"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "$concat": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Paths are read from the event; any other item is used as text."
+            },
+            "$separator": {
+              "type": "string"
+            },
+            "$transforms": {
+              "$ref": "#/$defs/transforms"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/mapping"
+        }
+      ]
+    },
+    "transforms": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "trim",
+          "lower",
+          "upper",
+          "to_int",
+          "to_float",
+          "to_string",
+          "hash_sha256",
+          "mask"
+        ]
+      },
+      "description": "Applied in order to the value that was read."
+    },
+    "specification": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/specification"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/specification"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/specification"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "minProperties": 2,
+          "maxProperties": 2,
+          "properties": {
+            "path": {
+              "$ref": "#/$defs/path"
+            },
+            "eq": {},
+            "neq": {},
+            "in": {
+              "type": "array"
+            },
+            "not_in": {
+              "type": "array"
+            },
+            "exists": {
+              "type": "boolean"
+            },
+            "gt": {
+              "type": "number"
+            },
+            "gte": {
+              "type": "number"
+            },
+            "lt": {
+              "type": "number"
+            },
+            "lte": {
+              "type": "number"
+            },
+            "regex": {
+              "type": "string",
+              "maxLength": 256,
+              "description": "Searched in string values of at most 4096 characters. The loader applies a conservative static cost budget to this operator-written pattern; it is not a guarantee against every pattern. Rejected outright: inline comments, the verbose flag, backreferences, conditional groups, lookahead and lookbehind, and a variable quantifier (*, +, ?, {m,n}, {n,}) over anything other than one single character or character class. Otherwise the estimate starts x choices x length must not exceed 20000000: starts is 1 when the pattern begins with ^ or \\A (one top-level alternative, no multiline flag) and 4096 otherwise; choices multiplies max - min + 1 per variable quantifier (about 4096 for * and +) and the alternatives of each alternation, raised to n inside {n}; length counts one step per character the pattern can consume. In practice: anchor the pattern and bound each quantifier."
+            }
+          }
+        }
+      ]
+    },
+    "idempotency": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "lease_seconds": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3600,
+          "default": 60
+        },
+        "retention_seconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2592000,
+          "default": 86400
+        },
+        "timeout_seconds": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 3600,
+          "default": 2
+        },
+        "on_unavailable": {
+          "enum": [
+            "fail_closed",
+            "fail_open"
+          ],
+          "default": "fail_closed"
+        },
+        "key_path": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/path"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

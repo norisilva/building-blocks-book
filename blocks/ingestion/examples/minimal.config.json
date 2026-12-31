@@ -1,0 +1,26 @@
+{
+  "subscription": "product-example",
+  "inputs": [
+    {
+      "topic": "orders.channel-a",
+      "event_type": "example.analysis.requested.v1",
+      "subject": "$.order.id",
+      "mapping": {
+        "order_id": { "$path": "$.order.id", "$transforms": ["trim"] },
+        "amount_cents": { "$path": "$.order.amount", "$transforms": ["to_int"] },
+        "origin_channel": { "$const": "channel-a" },
+        "contact": {
+          "email": { "$path": "$.customer.email", "$default": null, "$transforms": ["trim", "lower"] },
+          "phone": { "$path": "$.customer.phone", "$default": null }
+        }
+      }
+    }
+  ],
+  "destination": {
+    "url": "http://127.0.0.1:8200/v1/events"
+  },
+  "output": {
+    "topic": "analyses.decided",
+    "event_type": "example.analysis.decided.v1"
+  }
+}

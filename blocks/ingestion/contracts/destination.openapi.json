@@ -1,0 +1,227 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ingestion Product Destination Contract",
+    "version": "2.0.0",
+    "description": "What the product must expose to be called by the ingestion block. The block is the client. Paths are examples: the real URLs come from `destination.url` and `destination.health_url`. Redirects are not followed. The whole exchange (connect, headers, body) must end within `destination.timeout_seconds`. The call is at-least-once: the same canonical event, with the same `id`, can arrive again."
+  },
+  "paths": {
+    "/v1/events": {
+      "post": {
+        "operationId": "receiveCanonicalEvent",
+        "summary": "Receives one canonical event and answers the decision",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConfiguredHeaders"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/cloudevents+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CanonicalEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decision. The JSON object becomes `data` of the output event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decision"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Processed, nothing to publish."
+          },
+          "422": {
+            "description": "Permanent rejection: the source message goes to the dead-letter queue and is not retried.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/TreatedAsUnavailable"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "probeDestination",
+        "summary": "Readiness probe called while the worker is paused after a destination failure, before it retries the held event",
+        "responses": {
+          "200": {
+            "description": "Ready. The body is ignored; the worker resumes reading."
+          },
+          "default": {
+            "$ref": "#/components/responses/TreatedAsUnavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "ConfiguredHeaders": {
+        "name": "X-Configured-Header",
+        "in": "header",
+        "required": false,
+        "description": "Stands for every header of `destination.headers`; each one is sent as configured.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "TreatedAsUnavailable": {
+        "description": "Any other status, a 200 whose body is not a JSON object, a timeout or a network error counts as destination unavailable: the worker pauses with exponential backoff and keeps the message, extending its lease without counting a delivery, then calls again with the same event after the pause and a 200 from GET /health. The message returns to the queue only when the lease cannot be extended or the worker is stopped.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "CanonicalEvent": {
+        "type": "object",
+        "description": "CloudEvents 1.0 envelope stamped by the block.",
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type",
+          "time",
+          "datacontenttype",
+          "correlationid",
+          "traceparent",
+          "sourcetopic",
+          "sourceid",
+          "data",
+          "receivedat",
+          "deliveries"
+        ],
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "enum": [
+              "1.0"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "Deterministic UUID version 5: the same source event always yields the same id, so consumers can deduplicate redeliveries."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^urn:block:ingestion:[a-z0-9][a-z0-9._-]*$",
+            "description": "urn:block:ingestion:<subscription>."
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Configured event type."
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+            "description": "RFC 3339 UTC instant with second precision."
+          },
+          "datacontenttype": {
+            "type": "string",
+            "enum": [
+              "application/json"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Present when the input configures `subject` (transformed value of the mapping field that reads the same path, else the source value) or the source event carries a subject."
+          },
+          "correlationid": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. Copied from the source event; derived deterministically from source and id when absent."
+          },
+          "traceparent": {
+            "type": "string",
+            "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+            "description": "Extension. W3C Trace Context: the trace id of the source event is continued with a new span id."
+          },
+          "sourcetopic": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. Input topic the source event was read from."
+          },
+          "sourceid": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Extension. `id` of the source event."
+          },
+          "dedupverified": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "Extension. Present, and false, only when the idempotency block was unavailable and the policy is fail_open: the event may be a duplicate."
+          },
+          "receivedat": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+            "description": "Extension. Instant the batch was read from the input topic."
+          },
+          "deliveries": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Extension. Delivery count reported by the transport for this message."
+          },
+          "data": {
+            "type": "object",
+            "description": "Result of the configured mapping."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Decision": {
+        "type": "object",
+        "description": "Any JSON object.",
+        "additionalProperties": true
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details. The block reads only the status code; the body is for operators.",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

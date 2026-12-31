@@ -1,0 +1,34 @@
+{
+  "subscription": "distributor-example",
+  "source": { "topic": "analyses.decided" },
+  "targets": [
+    {
+      "name": "accounting",
+      "topic": "accounting.entries",
+      "event_type": "example.accounting.entry.requested.v1",
+      "when": {
+        "all": [
+          { "path": "$.decision", "eq": "approved" },
+          { "path": "$.amount_cents", "gt": 0 }
+        ]
+      },
+      "mapping": {
+        "reference": "$.order_id",
+        "amount_cents": "$.amount_cents",
+        "kind": { "$const": "analysis-approved" }
+      }
+    },
+    {
+      "name": "analytics",
+      "topic": "analytics.events",
+      "event_type": "example.analysis.recorded.v1",
+      "mapping": {
+        "order_id": "$.order_id",
+        "decision": "$.decision",
+        "reason": { "$path": "$.reason", "$default": null },
+        "origin_channel": "$.origin_channel",
+        "decided_at": "@.time"
+      }
+    }
+  ]
+}

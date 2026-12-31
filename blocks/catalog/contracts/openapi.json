@@ -1,0 +1,813 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Catalog Building Block API",
+    "version": "2.0.0",
+    "description": "Bilingual discovery API for building block descriptors and open contracts. Read only: GET and HEAD. Paths are matched exactly (no trailing or duplicate slashes) and undeclared or repeated query parameters are rejected with 400. Every error is an RFC 9457 problem document; each problem type maps to one HTTP status. Requests the HTTP parser itself rejects (malformed request line, oversized headers, unsupported HTTP version) are answered with the matching 4xx or 505 status in the same problem format."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check and descriptor validation status",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Catalog is serving descriptors; status is ok, or degraded when some descriptors were rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "No valid descriptor is loaded; status is unavailable. The body keeps the health shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "summary": "Health check and descriptor validation status (headers only, same status as GET)",
+        "operationId": "getHealthHead",
+        "responses": {
+          "200": {
+            "description": "Catalog is serving descriptors; status is ok, or degraded when some descriptors were rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "No valid descriptor is loaded; status is unavailable. The body keeps the health shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Not supported",
+        "operationId": "getHealthPostRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "put": {
+        "summary": "Not supported",
+        "operationId": "getHealthPutRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Not supported",
+        "operationId": "getHealthPatchRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Not supported",
+        "operationId": "getHealthDeleteRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "options": {
+        "summary": "Not supported",
+        "operationId": "getHealthOptionsRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/blocks": {
+      "get": {
+        "summary": "Search building blocks by English or Portuguese query and shape",
+        "operationId": "searchBlocks",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Free text, English or Portuguese.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shape",
+            "in": "query",
+            "required": false,
+            "description": "Restrict to one block shape.",
+            "schema": {
+              "$ref": "#/components/schemas/Shape"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Locale"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching block summaries, best match first. An empty query lists every block.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "422": {
+            "description": "Unknown shape (invalid-shape) or unsupported locale (invalid-locale).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Search building blocks by English or Portuguese query and shape (headers only, same status as GET)",
+        "operationId": "searchBlocksHead",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Free text, English or Portuguese.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shape",
+            "in": "query",
+            "required": false,
+            "description": "Restrict to one block shape.",
+            "schema": {
+              "$ref": "#/components/schemas/Shape"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Locale"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching block summaries, best match first. An empty query lists every block.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "422": {
+            "description": "Unknown shape (invalid-shape) or unsupported locale (invalid-locale).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Not supported",
+        "operationId": "searchBlocksPostRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "put": {
+        "summary": "Not supported",
+        "operationId": "searchBlocksPutRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Not supported",
+        "operationId": "searchBlocksPatchRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Not supported",
+        "operationId": "searchBlocksDeleteRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "options": {
+        "summary": "Not supported",
+        "operationId": "searchBlocksOptionsRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/blocks/{name}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/BlockName"
+        }
+      ],
+      "get": {
+        "summary": "Get full block descriptor",
+        "operationId": "describeBlock",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Locale"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Block descriptor, localized when the locale has a translation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockDescriptor"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidLocale"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Get full block descriptor (headers only, same status as GET)",
+        "operationId": "describeBlockHead",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Locale"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Block descriptor, localized when the locale has a translation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockDescriptor"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidLocale"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Not supported",
+        "operationId": "describeBlockPostRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "put": {
+        "summary": "Not supported",
+        "operationId": "describeBlockPutRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Not supported",
+        "operationId": "describeBlockPatchRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Not supported",
+        "operationId": "describeBlockDeleteRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "options": {
+        "summary": "Not supported",
+        "operationId": "describeBlockOptionsRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/blocks/{name}/contracts/{contract}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/BlockName"
+        },
+        {
+          "$ref": "#/components/parameters/ContractName"
+        }
+      ],
+      "get": {
+        "summary": "Fetch a declared JSON contract for a block",
+        "operationId": "getContract",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Locale"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contract document. Contracts are not translated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The contract document as stored by the block (OpenAPI, AsyncAPI, JSON Schema or MCP)."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidLocale"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Fetch a declared JSON contract for a block (headers only, same status as GET)",
+        "operationId": "getContractHead",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Locale"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contract document. Contracts are not translated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The contract document as stored by the block (OpenAPI, AsyncAPI, JSON Schema or MCP)."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidQuery"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidLocale"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Not supported",
+        "operationId": "getContractPostRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "put": {
+        "summary": "Not supported",
+        "operationId": "getContractPutRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Not supported",
+        "operationId": "getContractPatchRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Not supported",
+        "operationId": "getContractDeleteRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "options": {
+        "summary": "Not supported",
+        "operationId": "getContractOptionsRejected",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "BlockName": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "Block name as listed by /v1/blocks.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "ContractName": {
+        "name": "contract",
+        "in": "path",
+        "required": true,
+        "description": "Contract name declared in the block descriptor.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "Locale": {
+        "name": "locale",
+        "in": "query",
+        "required": false,
+        "description": "Language of the translatable fields. Defaults to the configured locale. Accepted and ignored for contracts.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "en",
+            "pt-BR"
+          ]
+        }
+      }
+    },
+    "responses": {
+      "InvalidQuery": {
+        "description": "Undeclared or repeated query parameter (invalid-query).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "InvalidLocale": {
+        "description": "Unsupported locale (invalid-locale).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Unknown block (block-not-found), contract not declared or unreadable (contract-unavailable), or path that is not a route (route-not-found).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "Method other than GET or HEAD (method-not-allowed).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "headers": {
+          "Allow": {
+            "description": "Methods the catalog supports.",
+            "schema": {
+              "type": "string",
+              "const": "GET, HEAD"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected failure (internal-error). No internal detail is exposed.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^urn:block:catalog:error:[a-z0-9-]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "Shape": {
+        "type": "string",
+        "enum": [
+          "network-service",
+          "event-driven-capability",
+          "runtime-coupled-component"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "block",
+          "version",
+          "status",
+          "ready",
+          "dependencies",
+          "counters",
+          "rejected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "block": {
+            "type": "string",
+            "const": "catalog"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "unavailable"
+            ]
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "dependencies": {
+            "type": "object"
+          },
+          "counters": {
+            "type": "object",
+            "required": [
+              "queries"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "queries": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "rejected": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "reason"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "description": "Path relative to the scanned root, with forward slashes (block folder and block.json), or the folder name of a root that does not exist. Never an absolute server path."
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BlockSummary": {
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "version",
+          "status",
+          "shape",
+          "purpose"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/Shape"
+          },
+          "purpose": {
+            "type": "string"
+          }
+        }
+      },
+      "BlockList": {
+        "type": "object",
+        "required": [
+          "blocks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockSummary"
+            }
+          }
+        }
+      },
+      "BlockDescriptor": {
+        "type": "object",
+        "description": "A block.json document; the full shape is the block-schema contract of this block.",
+        "required": [
+          "name",
+          "title",
+          "version",
+          "status",
+          "shape",
+          "purpose",
+          "contracts"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/Shape"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "contracts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  }
+}

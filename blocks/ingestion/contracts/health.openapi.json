@@ -1,0 +1,360 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ingestion Building Block Health Probe",
+    "version": "2.0.0",
+    "description": "Operational probe of the ingestion worker. The block exposes no other HTTP route."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Reports worker readiness, phase, dependencies and counters",
+        "description": "A query string is accepted and ignored.",
+        "responses": {
+          "200": {
+            "description": "Worker is running: status is ok, or degraded (paused, in single-read recovery, or the optional idempotency dependency is down).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Worker never subscribed to every input, or a required dependency (transport or destination) is unavailable: status is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "414": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "431": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "head": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "post": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "put": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "options": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/{unknown}": {
+      "parameters": [
+        {
+          "name": "unknown",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Any path other than /health."
+        }
+      ],
+      "get": {
+        "operationId": "getUnknownRoute",
+        "summary": "Any other route",
+        "responses": {
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "414": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "431": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "head": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "post": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "put": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
+      "options": {
+        "summary": "Unsupported method",
+        "responses": {
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "Problem": {
+        "description": "RFC 9457 problem details.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "Only GET is supported. HEAD receives the same headers without a body.",
+        "headers": {
+          "Allow": {
+            "description": "Supported methods.",
+            "schema": {
+              "type": "string",
+              "const": "GET"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "block",
+          "version",
+          "status",
+          "ready",
+          "phase",
+          "dependencies",
+          "counters"
+        ],
+        "properties": {
+          "block": {
+            "type": "string",
+            "const": "ingestion"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "unavailable"
+            ]
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "True once every input was subscribed."
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "ready",
+              "paused",
+              "recovering_single"
+            ]
+          },
+          "dependencies": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transport",
+              "destination"
+            ],
+            "properties": {
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "unavailable"
+                ]
+              },
+              "destination": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "unavailable"
+                ]
+              },
+              "idempotency": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "unavailable"
+                ],
+                "description": "Present only when idempotency is configured."
+              }
+            }
+          },
+          "counters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "read",
+              "acked",
+              "delivered",
+              "published",
+              "duplicates",
+              "nacked",
+              "dead_lettered",
+              "no_subscriber"
+            ],
+            "properties": {
+              "read": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "acked": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "delivered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "published": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "duplicates": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nacked": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "dead_lettered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "no_subscriber": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^urn:block:ingestion:error:(not-found|method-not-allowed|http-[0-9]{3})$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

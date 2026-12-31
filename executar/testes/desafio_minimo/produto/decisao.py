@@ -1,1 +1,0 @@
-RESPOSTA = {"decisao": "recusado"}
